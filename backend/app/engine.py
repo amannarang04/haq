@@ -33,13 +33,16 @@ def compare(value: Any, op: str, target: Any) -> Outcome:
     raise ValueError(f'Unsupported operator: {op}')
 
 def numeric_gap(value: Any, op: str, target: Any) -> int | float | None:
-    if not isinstance(value, (int, float)) or not isinstance(target, (int, float)):
+    if not isinstance(value, (int, float)):
         return None
-    if op in ('lte', 'lt'): return max(0, value - target)
-    if op in ('gte', 'gt'): return max(0, target - value)
     if op == 'between' and isinstance(target, list):
         if value < target[0]: return target[0] - value
         if value > target[1]: return value - target[1]
+        return 0
+    if not isinstance(target, (int, float)):
+        return None
+    if op in ('lte', 'lt'): return max(0, value - target)
+    if op in ('gte', 'gt'): return max(0, target - value)
     return None
 
 def evaluate_scheme(scheme: dict, profile: dict) -> dict:
