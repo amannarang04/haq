@@ -1216,9 +1216,9 @@ function App() {
                   <div className="mode-option-icon digi">🏛️</div>
                   <div className="mode-option-copy">
                     <strong>
-                      DigiLocker <span className="badge badge-demo mode-soon">{lang === 'hi' ? 'जल्द' : 'SOON'}</span>
+                      DigiLocker <span className="badge badge-neutral mode-soon">{lang === 'hi' ? 'लॉगिन' : 'LOGIN'}</span>
                     </strong>
-                    <span>{lang === 'hi' ? 'सत्यापित प्रमाण पत्र' : 'Verified certificates'}</span>
+                    <span>{lang === 'hi' ? 'लॉगिन और सत्यापित प्रमाण पत्र' : 'Login & verified certificates'}</span>
                   </div>
                 </button>
               </div>
@@ -2436,7 +2436,7 @@ function App() {
                 >
                   <div className="auth-option-icon">🏛️</div>
                   <div>
-                    <strong>DigiLocker <span className="badge badge-demo" style={{ fontSize: 9, padding: '2px 5px' }}>SOON</span></strong>
+                    <strong>DigiLocker <span className="badge badge-neutral" style={{ fontSize: 9, padding: '2px 5px' }}>{lang === 'hi' ? 'लॉगिन' : 'LOGIN'}</span></strong>
                     <span>{lang === 'hi' ? 'प्रमाण पत्र ऑटो-सत्यापन' : 'Verified certificates'}</span>
                   </div>
                 </button>
@@ -2496,28 +2496,27 @@ function App() {
         <div className="modal-backdrop no-print" onClick={() => setShowDigiLockerModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={() => setShowDigiLockerModal(false)} aria-label={lang === 'hi' ? 'बंद करें' : 'Close'}><X size={18} /></button>
-            <span className="eyebrow">🏛️ {lang === 'hi' ? 'DigiLocker एकीकरण' : 'DigiLocker integration'}</span>
-            <h2 style={{ margin: '6px 0' }}>{lang === 'hi' ? 'सत्यापित प्रमाण पत्र जल्द ही' : 'Verified certificates, coming soon'}</h2>
+            <span className="eyebrow">🏛️ {lang === 'hi' ? 'DigiLocker लॉगिन' : 'DigiLocker login'}</span>
+            <h2 style={{ margin: '6px 0' }}>{lang === 'hi' ? 'DigiLocker में लॉगिन करें' : 'Log in with DigiLocker'}</h2>
             <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--muted)' }}>
               {lang === 'hi'
-                ? 'Haq का अगला चरण DigiLocker से प्रमाण पत्रों को सुरक्षित तरीके से पढ़कर दस्तावेज़ जाँच को आसान बनाएगा।'
-                : 'The next Haq release will make document checks easier by securely reading certificates from DigiLocker.'}
+                ? 'आधिकारिक DigiLocker साइन-इन एक नए टैब में खुलेगा। अपना OTP या सुरक्षा PIN केवल DigiLocker की सरकारी वेबसाइट पर दर्ज करें।'
+                : 'The official DigiLocker sign-in will open in a new tab. Enter your OTP or security PIN only on the official DigiLocker website.'}
             </p>
             <div className="faq-box">
-              <strong>{lang === 'hi' ? 'अभी क्या होगा?' : 'What happens today'}</strong>
+              <strong>{lang === 'hi' ? 'दस्तावेज़ सुरक्षित रखें' : 'Keep your documents safe'}</strong>
               <div style={{ marginTop: 6, fontSize: 13 }}>
                 {lang === 'hi'
-                  ? 'आप बिना DigiLocker जोड़े Haq का उपयोग जारी रख सकते हैं। दस्तावेज़ों की सूची और CSC मार्गदर्शन उपलब्ध हैं।'
-                  : 'You can continue using Haq without connecting DigiLocker. Document checklists and CSC guidance remain available.'}
+                  ? 'Haq आपसे DigiLocker पासवर्ड, OTP या PIN नहीं मांगेगा। लॉगिन के बाद इस टैब पर लौटकर अपनी Haq दस्तावेज़ सूची जारी रखें।'
+                  : 'Haq will never ask for your DigiLocker password, OTP, or PIN. After signing in, return to this tab to continue your Haq document checklist.'}
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
-              <button className="primary-btn" onClick={() => { setShowDigiLockerModal(false); setToast(lang === 'hi' ? 'DigiLocker आने तक आप अतिथि मोड में जारी रख सकते हैं।' : 'You can continue in private guest mode while DigiLocker is being built.'); }}>
-                {lang === 'hi' ? 'अभी जारी रखें' : 'Continue privately'}
-              </button>
+              <a className="primary-btn" href="https://www.digilocker.gov.in/web/login" target="_blank" rel="noreferrer">
+                {lang === 'hi' ? 'DigiLocker लॉगिन खोलें' : 'Open DigiLocker login'} <ExternalLink size={15} />
+              </a>
               <button className="secondary-btn" onClick={() => setShowDigiLockerModal(false)}>{lang === 'hi' ? 'बंद करें' : 'Close'}</button>
-            </div>
-          </div>
+            </div>          </div>
         </div>
       )}
 
