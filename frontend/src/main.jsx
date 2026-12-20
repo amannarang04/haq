@@ -24,6 +24,7 @@ import {
   Play,
   Printer,
   RotateCcw,
+  Search,
   Send,
   ShieldCheck,
   Sparkles,
@@ -127,6 +128,7 @@ function App() {
   const [interimTranscript, setInterimTranscript] = useState('');
 
   const [statusFilter, setStatusFilter] = useState('all');
+  const [schemeSearch, setSchemeSearch] = useState('');
   const [expandedScheme, setExpandedScheme] = useState('pm-sym');
   const [whatIfPreview, setWhatIfPreview] = useState(null);
   const [faqInput, setFaqInput] = useState('');
@@ -218,9 +220,22 @@ function App() {
   }, [activeResults, savedSchemes]);
 
   const filteredResults = useMemo(() => {
-    if (statusFilter === 'saved') return activeResults.filter((r) => savedSchemes.includes(r.scheme_id));
-    return statusFilter === 'all' ? activeResults : activeResults.filter((r) => r.status === statusFilter);
-  }, [activeResults, statusFilter, savedSchemes]);
+    const statusResults = statusFilter === 'saved'
+      ? activeResults.filter((r) => savedSchemes.includes(r.scheme_id))
+      : statusFilter === 'all'
+        ? activeResults
+        : activeResults.filter((r) => r.status === statusFilter);
+    const query = schemeSearch.trim().toLowerCase();
+    if (!query) return statusResults;
+    return statusResults.filter((r) => {
+      const meta = SCHEME_META[r.scheme_id];
+      const haystack = [r.scheme_id, r.name?.en, r.name?.hi, meta?.summary?.en, meta?.summary?.hi, meta?.benefitTag?.en, meta?.benefitTag?.hi]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [activeResults, statusFilter, savedSchemes, schemeSearch]);
 
   useEffect(() => {
     if (window.speechSynthesis) {
@@ -1607,6 +1622,16 @@ function App() {
                 <button className="icon-chip no-print" onClick={speakBenefitsSummary}>
                   <Volume2 size={15} /> {lang === 'hi' ? 'सारांश सुनें' : 'Read summary'}
                 </button>
+                <div className="results-search no-print">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    value={schemeSearch}
+                    onChange={(e) => setSchemeSearch(e.target.value)}
+                    placeholder={lang === 'hi' ? 'योजना खोजें…' : 'Search schemes…'}
+                    aria-label={lang === 'hi' ? 'योजना खोजें' : 'Search schemes'}
+                  />
+                  {schemeSearch && <button onClick={() => setSchemeSearch('')} aria-label={lang === 'hi' ? 'खोज साफ़ करें' : 'Clear search'}><X size={14} /></button>}
+                </div>
                 <div className="filter-tabs no-print">
                   <button className={statusFilter === 'all' ? 'active' : ''} onClick={() => setStatusFilter('all')}>{t.filterAll} <b>{counts.all}</b></button>
                   <button className={statusFilter === 'eligible' ? 'active' : ''} onClick={() => setStatusFilter('eligible')}>{t.filterEligible} <b>{counts.eligible}</b></button>
@@ -1903,6 +1928,16 @@ function App() {
                     </article>
                   );
                 })}
+                {!filteredResults.length && (
+                  <div className="card empty-results">
+                    <Search size={20} />
+                    <strong>{lang === 'hi' ? 'कोई योजना नहीं मिली' : 'No schemes found'}</strong>
+                    <span>{lang === 'hi' ? 'दूसरा शब्द आज़माएँ या फ़िल्टर हटाएँ।' : 'Try another search term or switch the filter.'}</span>
+                    <button className="secondary-btn" onClick={() => { setSchemeSearch(''); setStatusFilter('all'); }}>
+                      {lang === 'hi' ? 'फ़िल्टर साफ़ करें' : 'Clear filters'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <aside className="no-print">
