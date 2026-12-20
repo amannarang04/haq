@@ -1833,3 +1833,45 @@ a { color: var(--teal); }
   body { background: #fff; }
   .scheme-card { break-inside: avoid; box-shadow: none; border: 1px solid #aaa; }
 }
+
+
+/* ───── Accessibility + interaction polish ───── */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  transform: translateY(-180%);
+  background: var(--navy);
+  color: #fff;
+  border: 2px solid #8de0d2;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.skip-link:focus { transform: translateY(0); }
+
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #f0a83b;
+  outline-offset: 3px;
+}
+
+.site-main:focus { outline: none; }
+
+::selection {
+  background: #bcece4;
+  color: #063a35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
