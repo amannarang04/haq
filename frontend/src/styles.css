@@ -1875,3 +1875,26 @@ a { color: var(--teal); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ───── Local shortlist ───── */
+.shortlist-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: -4px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid #9ad6ca;
+  border-radius: var(--radius-md);
+  background: linear-gradient(100deg, #edf9f6, #f8fcfb);
+}
+.shortlist-strip .eyebrow { margin-bottom: 4px; }
+.shortlist-strip strong { display: block; font-size: 14px; color: var(--ink); }
+.icon-btn.is-saved {
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  border-color: #8fd2c5;
+}
+@media (max-width: 640px) {
+  .shortlist-strip { align-items: flex-start; flex-direction: column; }
+}
