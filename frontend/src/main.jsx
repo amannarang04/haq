@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BadgeCheck,
+  Bookmark,
   BookOpen,
   CalendarPlus,
   Check,
@@ -165,6 +166,27 @@ function App() {
       return {};
     }
   });
+
+  // Saved shortlist is deliberately local-only: useful on shared/low-connectivity devices without storing PII.
+  const [savedSchemes, setSavedSchemes] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('haq_saved_schemes') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const toggleSavedScheme = useCallback((schemeId) => {
+    setSavedSchemes((prev) => {
+      const next = prev.includes(schemeId) ? prev.filter((id) => id !== schemeId) : [...prev, schemeId];
+      try {
+        localStorage.setItem('haq_saved_schemes', JSON.stringify(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  }, []);
+
   const updateClaimStatus = useCallback((schemeId, value) => {
     setClaimStatus((prev) => {
       const next = { ...prev, [schemeId]: value };
@@ -189,15 +211,16 @@ function App() {
   const confirmedFacts = activeMember?.confirmed_facts || {};
 
   const counts = useMemo(() => {
-    const c = { all: activeResults.length, eligible: 0, near_miss: 0, not_eligible: 0, insufficient_information: 0 };
+    const c = { all: activeResults.length, eligible: 0, near_miss: 0, not_eligible: 0, insufficient_information: 0, saved: 0 };
     for (const r of activeResults) c[r.status] = (c[r.status] || 0) + 1;
+    c.saved = activeResults.filter((r) => savedSchemes.includes(r.scheme_id)).length;
     return c;
-  }, [activeResults]);
+  }, [activeResults, savedSchemes]);
 
-  const filteredResults = useMemo(
-    () => (statusFilter === 'all' ? activeResults : activeResults.filter((r) => r.status === statusFilter)),
-    [activeResults, statusFilter]
-  );
+  const filteredResults = useMemo(() => {
+    if (statusFilter === 'saved') return activeResults.filter((r) => savedSchemes.includes(r.scheme_id));
+    return statusFilter === 'all' ? activeResults : activeResults.filter((r) => r.status === statusFilter);
+  }, [activeResults, statusFilter, savedSchemes]);
 
   useEffect(() => {
     if (window.speechSynthesis) {
@@ -1590,6 +1613,7 @@ function App() {
                   <button className={statusFilter === 'near_miss' ? 'active' : ''} onClick={() => setStatusFilter('near_miss')}>{t.filterNear} <b>{counts.near_miss}</b></button>
                   <button className={statusFilter === 'not_eligible' ? 'active' : ''} onClick={() => setStatusFilter('not_eligible')}>{t.status.not_eligible} <b>{counts.not_eligible}</b></button>
                   <button className={statusFilter === 'insufficient_information' ? 'active' : ''} onClick={() => setStatusFilter('insufficient_information')}>{t.filterPending} <b>{counts.insufficient_information}</b></button>
+                  <button className={statusFilter === 'saved' ? 'active' : ''} onClick={() => setStatusFilter('saved')} aria-label={lang === 'hi' ? 'सहेजी हुई योजनाएँ दिखाएँ' : 'Show saved schemes'}><Bookmark size={13} /> <b>{counts.saved}</b></button>
                 </div>
               </div>
             </div>
@@ -1704,6 +1728,22 @@ function App() {
               </div>
             )}
 
+            {counts.saved > 0 && (
+              <div className="shortlist-strip no-print">
+                <div>
+                  <span className="eyebrow"><Bookmark size={13} /> {lang === 'hi' ? 'आपकी छोटी सूची' : 'Your shortlist'}</span>
+                  <strong>
+                    {lang === 'hi'
+                      ? `${counts.saved} योजनाएँ सहेजी गईं · पहले हरे निशान वाली योजना से शुरू करें।`
+                      : `${counts.saved} scheme${counts.saved === 1 ? '' : 's'} saved · start with the one marked eligible.`}
+                  </strong>
+                </div>
+                <button className="secondary-btn" onClick={() => setStatusFilter('saved')}>
+                  {lang === 'hi' ? 'सहेजी हुई देखें' : 'View saved'}
+                </button>
+              </div>
+            )}
+
             <div className="results-grid">
               <div>
                 {filteredResults.map((scheme) => {
@@ -1741,6 +1781,14 @@ function App() {
                           )}
                         </div>
                         <div className="scheme-actions-right no-print">
+                          <button
+                            className={`icon-btn ${savedSchemes.includes(scheme.scheme_id) ? 'is-saved' : ''}`}
+                            onClick={(e) => { e.stopPropagation(); toggleSavedScheme(scheme.scheme_id); }}
+                            aria-label={savedSchemes.includes(scheme.scheme_id) ? (lang === 'hi' ? 'छोटी सूची से हटाएँ' : 'Remove from shortlist') : (lang === 'hi' ? 'छोटी सूची में सहेजें' : 'Save to shortlist')}
+                            title={savedSchemes.includes(scheme.scheme_id) ? (lang === 'hi' ? 'सहेजा गया' : 'Saved') : (lang === 'hi' ? 'सहेजें' : 'Save')}
+                          >
+                            <Bookmark size={16} fill={savedSchemes.includes(scheme.scheme_id) ? 'currentColor' : 'none'} />
+                          </button>
                           <button className="icon-btn" onClick={(e) => { e.stopPropagation(); speak(speakText, 0.9, true); }} aria-label="Listen">
                             <Volume2 size={16} />
                           </button>
