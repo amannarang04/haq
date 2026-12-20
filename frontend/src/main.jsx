@@ -8,7 +8,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 const schemeCatalog = {
   eshram: { kind:'registration', icon:'🛠️', color:'teal', copy:'The engine checked the registration conditions from the rule file.', where:'Nearest CSC or eshram.gov.in' },
   'pm-sym': { kind:'benefit', icon:'🌱', color:'blue', copy:'The engine checked the joining conditions from the rule file.', where:'Nearest Common Service Centre' },
-  scholarship: { kind:'benefit', icon:'🎓', color:'violet', copy:'This is a demo rule pending Karnataka-specific review.', where:'College scholarship office / NSP' }
+  scholarship: { kind:'benefit', icon:'🎓', color:'violet', copy:'Central eligibility criteria are sourced; Karnataka application procedure still needs state review.', where:'College scholarship office / NSP' }
 };
 
 const demoMessages = [

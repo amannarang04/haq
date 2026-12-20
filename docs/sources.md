@@ -14,6 +14,10 @@
 - Used for the demo rule: unorganised worker, entry age 18–40, monthly income ₹15,000 or less, and no EPFO/ESIC/NPS cover; the source also states the income-tax-payer exclusion.
 - Review status: second-person review still required before production use.
 
-## Scholarship
+## PM-YASASVI post-matric scholarship
 
-Pending Karnataka-specific source review. It must not be treated as a verified production rule yet.
+- Central source: https://socialjustice.gov.in/social-audit/public/schemesdoc/PM_Yasasvi_scheme.pdf
+- Checked: 20 December 2026
+- Used for the demo rule: OBC/EBC/DNT students studying beyond matriculation/post-secondary and annual family income up to ₹2.50 lakh.
+- NSP source: https://scholarships.gov.in/faq — application and institute/state verification steps are handled through NSP and state procedures.
+- Review status: central criteria are recorded; Karnataka-specific procedure, deadline and document list still require second-person state review. Haq keeps the rule visibly bounded rather than presenting a final official decision.

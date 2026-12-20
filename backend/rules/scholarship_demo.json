@@ -1,14 +1,15 @@
 {
   "scheme_id": "scholarship",
-  "name": {"en": "Post-matric scholarship"},
+  "name": {"en": "PM-YASASVI post-matric scholarship"},
   "outcome_type": "benefit",
   "verified": false,
-  "source_url": "https://scholarships.gov.in/faq",
-  "last_verified": null,
-  "review_by": null,
+  "source_url": "https://socialjustice.gov.in/social-audit/public/schemesdoc/PM_Yasasvi_scheme.pdf",
+  "last_verified": "2026-12-20",
+  "review_by": "2027-03-20",
+  "reviewer": "Team Haq",
   "conditions": [
     {"id":"student_status","fact":"is_student","op":"is_true","value":true,"mandatory":true,"explain_key":"student_status"},
-    {"id":"category","fact":"category","op":"eq","value":"OBC","mandatory":true,"explain_key":"category"},
+    {"id":"category","fact":"category","op":"in","value":["OBC","EBC","DNT"],"mandatory":true,"explain_key":"category"},
     {"id":"annual_family_income","fact":"annual_family_income","op":"lte","value":250000,"mandatory":true,"near_miss_margin":5000,"explain_key":"annual_family_income","unlock_hint":"income certificate","unlock_value":250000}
   ],
   "documents": ["income_certificate", "category_certificate", "bonafide_certificate"],
