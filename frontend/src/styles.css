@@ -1482,6 +1482,126 @@ a { color: var(--teal); }
 .footer-links a { color: #8de0d2; text-decoration: none; font-weight: 600; }
 .footer-links a:hover { text-decoration: underline; }
 
+/* ───── Sleek Start-of-Journey Sign-In Gate ───── */
+.auth-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    radial-gradient(ellipse 65% 65% at 22% 18%, rgba(23, 164, 146, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 45% 50% at 86% 84%, rgba(217, 130, 24, 0.18) 0%, transparent 60%),
+    linear-gradient(140deg, #061b22 0%, #0a2f37 56%, #0b5049 100%);
+  background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%, 100% 100%;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.auth-gate-card {
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: #ffffff;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.42);
+  position: relative;
+}
+
+.auth-gate-brand {
+  background: linear-gradient(155deg, #0a2c34 0%, #0b5f55 100%);
+  color: #f0f9f8;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.auth-gate-brand h1 {
+  margin: 18px 0 10px;
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.7px;
+}
+
+.auth-gate-brand h1 span {
+  background: linear-gradient(90deg, #62ecd4 0%, #f5b95b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.auth-gate-brand p {
+  margin: 0;
+  font-size: 14.5px;
+  color: #c2dedc;
+  line-height: 1.55;
+}
+
+.auth-gate-points {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  color: #dff2ef;
+}
+
+.auth-gate-form {
+  padding: 36px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  position: relative;
+}
+
+.auth-gate-form h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.4px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  margin: 4px 0;
+}
+.auth-divider::before, .auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.auth-google-slot {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  background: #fafcfb;
+}
+
+@media (max-width: 780px) {
+  .auth-gate-card { grid-template-columns: 1fr; }
+  .auth-gate-brand { padding: 28px 24px; }
+  .auth-gate-form { padding: 26px 22px; }
+}
+
 /* ───── SonyLIV-Style Household Profile Picker ───── */
 .profile-backdrop {
   position: fixed;

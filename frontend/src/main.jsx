@@ -72,9 +72,15 @@ function App() {
   const [highContrast, setHighContrast] = useState(false);
   const [openFaqAcc, setOpenFaqAcc] = useState(0);
 
-  // SonyLIV-style Household Profile Picker & Multi-Method Verification Hub
+  // SonyLIV-style Household Profile Picker & Start-of-Journey Sign-In Gate
   const [showProfilePicker, setShowProfilePicker] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(() => {
+    try {
+      return !localStorage.getItem('haq_auth_mode');
+    } catch {
+      return true;
+    }
+  });
   const [showAddMemberInPicker, setShowAddMemberInPicker] = useState(false);
   const [authBadge, setAuthBadge] = useState(() => {
     try {
@@ -83,9 +89,6 @@ function App() {
       return { mode: 'guest', label: 'Guest · Zero PII' };
     }
   });
-  const [otpPhone, setOtpPhone] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
   const [cscOperatorId, setCscOperatorId] = useState('');
   const [qrImportInput, setQrImportInput] = useState('');
 
@@ -897,15 +900,16 @@ function App() {
       callback: (response) => {
         const claims = decodeJwtPayload(response.credential || '');
         if (claims?.name) {
-          saveAuthMode({
-            mode: 'google',
-            label: claims.given_name || claims.name,
-            name: claims.name,
-            picture: claims.picture || null,
-          });
-          setShowAuthModal(false);
-          setToast(lang === 'hi' ? `Google से स्वागत है, ${claims.given_name || claims.name}!` : `Signed in with Google as ${claims.name}.`);
-        }
+        saveAuthMode({
+          mode: 'google',
+          label: claims.given_name || claims.name,
+          name: claims.name,
+          picture: claims.picture || null,
+        });
+        setShowAuthModal(false);
+        setShowProfilePicker(true);
+        setToast(lang === 'hi' ? `Google से स्वागत है, ${claims.given_name || claims.name}!` : `Signed in with Google as ${claims.name}.`);
+      }
       },
     });
     googleBtnRef.current.innerHTML = '';
@@ -1065,10 +1069,6 @@ function App() {
             <section className="hero-band">
               <div className="hero-inner">
                 <div>
-                  <span className="eyebrow">
-                    <BadgeCheck size={14} />
-                    {lang === 'hi' ? 'E-CELL × WADHWANI · स्थानीय भाषा AI' : 'E-CELL × WADHWANI · VERIFIED BENEFITS NAVIGATOR'}
-                  </span>
                   <h1>
                     {lang === 'hi' ? (
                       <>सरकारी योजनाओं का <span>सही हक़</span>, अब आपकी आवाज़ में।</>
@@ -2200,167 +2200,152 @@ function App() {
         </div>
       )}
 
-      {/* ───── Multi-Method Verification & Sign-In Hub Modal ───── */}
+      {/* ───── Sleek Start-of-Journey Sign-In & Verification Gate ───── */}
       {showAuthModal && (
-        <div className="modal-backdrop no-print" onClick={() => setShowAuthModal(false)}>
-          <div className="modal" style={{ maxWidth: 580 }} onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowAuthModal(false)}><X size={18} /></button>
-            <span className="eyebrow"><ShieldCheck size={13} /> {lang === 'hi' ? 'खाता व सत्यापन विकल्प' : 'VERIFICATION & ACCESS HUB'}</span>
-            <h2 style={{ margin: '6px 0' }}>{lang === 'hi' ? 'अपना प्रोफ़ाइल चुनें या लोड करें' : 'Choose how you want to use Haq'}</h2>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-              {lang === 'hi'
-                ? 'बाहरी साइन-इन (Google / OTP / DigiLocker) डेमो स्लॉट हैं। बिना लॉग-इन के भी सभी 5 योजनाएं पूरी तरह काम करती हैं।'
-                : 'External auth slots (Google / OTP / DigiLocker) are honest demo/roadmap hooks. All 5 schemes work immediately in zero-PII Guest Mode.'}
-            </p>
-
-            <div className="auth-grid">
-              <button
-                className="auth-option"
-                onClick={() => {
-                  saveAuthMode({ mode: 'guest', label: lang === 'hi' ? 'अतिथि · निजी' : 'Guest · Zero PII' });
-                  setShowAuthModal(false);
-                  setToast(lang === 'hi' ? 'गोपनीय अतिथि मोड चालू है — कोई डेटा बाहर नहीं जाता।' : 'Guest Zero-PII Mode active.');
-                }}
-              >
-                <div className="auth-option-icon">🔒</div>
-                <div>
-                  <strong>{lang === 'hi' ? 'अतिथि मोड (सुझाया गया)' : 'Guest Mode (Recommended)'}</strong>
-                  <span>{lang === 'hi' ? 'कोई लॉग-इन नहीं, शून्य निजी डेटा' : 'Instant access · zero PII stored'}</span>
+        <div className="auth-gate-backdrop no-print">
+          <div className="auth-gate-card" onClick={(e) => e.stopPropagation()}>
+            {/* Left Brand Panel */}
+            <div className="auth-gate-brand">
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                  <div className="brand-mark" style={{ width: 46, height: 46, fontSize: 21 }}>हक़</div>
+                  <div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1.05 }}>{lang === 'hi' ? 'हक़' : 'Haq'}</div>
+                    <div style={{ fontSize: 11.5, color: '#9ed6ce' }}>{t.brandSub}</div>
+                  </div>
                 </div>
-              </button>
+                <h1>
+                  {lang === 'hi' ? (
+                    <>आपका हक़, आपकी <span>अपनी आवाज़</span> में।</>
+                  ) : (
+                    <>Every entitlement, in <span>your own voice.</span></>
+                  )}
+                </h1>
+                <p>
+                  {lang === 'hi'
+                    ? '5 सरकारी योजनाओं की सटीक नियम-आधारित जाँच, हिंदी और अंग्रेज़ी में — न आधार नंबर चाहिए, न अनुमान।'
+                    : 'Verified eligibility for 5 official schemes in Hindi and English — zero Aadhaar required, zero guessing.'}
+                </p>
+              </div>
+              <div className="auth-gate-points">
+                <div>✓ {lang === 'hi' ? '30/30 पर्सोना जाँच में सटीक' : '30/30 verified deterministic rules engine'}</div>
+                <div>✓ {lang === 'hi' ? 'पूरे परिवार के लिए एक साथ प्रोफ़ाइल' : 'Household profile picker for family'}</div>
+                <div>✓ {lang === 'hi' ? 'गोपनीय · केवल डिवाइस मेमोरी में सत्र' : 'Private · zero Aadhaar or phone stored'}</div>
+              </div>
+            </div>
 
-              <button
-                className="auth-option"
-                onClick={() => {
-                  if (GOOGLE_CLIENT_ID && window.google?.accounts?.id) {
-                    window.google.accounts.id.prompt();
-                  } else {
-                    saveAuthMode({ mode: 'google_demo', label: 'Google (Setup pending)' });
+            {/* Right Sign-In Panel */}
+            <div className="auth-gate-form">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span className="eyebrow"><ShieldCheck size={13} /> {lang === 'hi' ? 'स्वागत है' : 'SIGN IN TO BEGIN'}</span>
+                <div className="lang-toggle" role="group" aria-label="Language switch">
+                  <button className={lang === 'en' ? 'active' : ''} onClick={() => switchLanguage('en')}>EN</button>
+                  <button className={lang === 'hi' ? 'active' : ''} onClick={() => switchLanguage('hi')}>हिं</button>
+                </div>
+              </div>
+
+              <h2>{lang === 'hi' ? 'अपना प्रोफ़ाइल शुरू करें' : 'Continue to Haq'}</h2>
+              <p style={{ margin: '0 0 6px', fontSize: 13.5, color: 'var(--muted)' }}>
+                {lang === 'hi'
+                  ? 'Google से जुड़ें या बिना किसी लॉग-इन के सीधे गोपनीय अतिथि मोड में आगे बढ़ें।'
+                  : 'Sign in with Google or continue privately as a guest — no account is required.'}
+              </p>
+
+              {/* Official Google Sign-In Button */}
+              {GOOGLE_CLIENT_ID ? (
+                <div className="auth-google-slot">
+                  <div ref={googleBtnRef} />
+                </div>
+              ) : (
+                <button
+                  className="auth-option"
+                  onClick={() => {
+                    saveAuthMode({ mode: 'google_setup', label: 'Google (Setup pending)' });
                     setShowAuthModal(false);
+                    setShowProfilePicker(true);
                     setToast(
                       lang === 'hi'
                         ? 'Google OAuth चालू करने के लिए Vercel में VITE_GOOGLE_CLIENT_ID जोड़ें।'
-                        : 'Add VITE_GOOGLE_CLIENT_ID in Vercel to enable live Google Sign-In.'
+                        : 'Add VITE_GOOGLE_CLIENT_ID in Vercel (as Config) to enable live Google Sign-In.'
                     );
-                  }
-                }}
-              >
-                <div className="auth-option-icon">🔵</div>
-                <div>
-                  <strong>
-                    Google Sign-In{' '}
-                    <span className={`badge ${GOOGLE_CLIENT_ID ? 'badge-eligible' : 'badge-demo'}`} style={{ fontSize: 9, padding: '2px 6px' }}>
-                      {GOOGLE_CLIENT_ID ? 'LIVE' : 'SETUP'}
-                    </span>
-                  </strong>
-                  <span>{GOOGLE_CLIENT_ID ? (lang === 'hi' ? 'नीचे बटन दबाकर साइन-इन करें' : 'Click the Google button below') : 'Set VITE_GOOGLE_CLIENT_ID'}</span>
-                </div>
-              </button>
-
-              <button
-                className="auth-option"
-                onClick={() => {
-                  saveAuthMode({ mode: 'digilocker_roadmap', label: 'DigiLocker (Preview)' });
-                  setToast(
-                    lang === 'hi'
-                      ? 'DigiLocker / Jan Parichay एकीकरण रोडमैप में है — प्रमाण पत्र अपने आप भरने के लिए।'
-                      : 'DigiLocker / Jan Parichay preview — roadmap integration for verified certificates.'
-                  );
-                }}
-              >
-                <div className="auth-option-icon">🏛️</div>
-                <div>
-                  <strong>DigiLocker / Jan Parichay <span className="badge badge-demo" style={{ fontSize: 9, padding: '2px 6px' }}>ROADMAP</span></strong>
-                  <span>{lang === 'hi' ? 'आधिकारिक प्रमाण पत्र ऑटो-जाँच (भविष्य)' : 'Auto-verify income/caste certs (future)'}</span>
-                </div>
-              </button>
-
-              <button
-                className="auth-option"
-                onClick={() => {
-                  const id = cscOperatorId.trim() || 'CSC-KA-01';
-                  saveAuthMode({ mode: 'csc', label: `CSC · ${id}` });
-                  setShowAuthModal(false);
-                  setToast(lang === 'hi' ? `CSC सहायक मोड चालू: ${id}` : `CSC Helper Mode active: ${id}`);
-                }}
-              >
-                <div className="auth-option-icon">🧑‍💼</div>
-                <div>
-                  <strong>{lang === 'hi' ? 'CSC / NGO सहायक मोड' : 'CSC / NGO Helper Mode'}</strong>
-                  <span>{lang === 'hi' ? 'ऑपरेटर वर्कस्पेस टैग (स्थानीय)' : 'Fast assisted sessions (local tag)'}</span>
-                </div>
-              </button>
-            </div>
-
-            {GOOGLE_CLIENT_ID && (
-              <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0 6px' }}>
-                <div ref={googleBtnRef} />
-              </div>
-            )}
-
-            {/* Demo Mobile OTP Slot */}
-            <div className="faq-box csc" style={{ marginTop: 10 }}>
-              <strong style={{ display: 'block', marginBottom: 6 }}>
-                📱 {lang === 'hi' ? 'मोबाइल OTP सत्यापन (केवल डेमो — असली SMS नहीं)' : 'Mobile OTP Verification (DEMO preview — no real SMS)'}
-              </strong>
-              {!otpSent ? (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    style={{ flex: 1, height: 38, border: '1px solid var(--line-strong)', borderRadius: 8, padding: '0 10px' }}
-                    value={otpPhone}
-                    onChange={(e) => setOtpPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="10-digit demo number"
-                  />
-                  <button
-                    className="secondary-btn"
-                    onClick={() => {
-                      if (otpPhone.length >= 10) setOtpSent(true);
-                      else setToast('Enter any 10-digit demo number.');
-                    }}
-                  >
-                    {lang === 'hi' ? 'डेमो OTP भेजें' : 'Send Demo OTP'}
-                  </button>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <input
-                    style={{ width: 120, height: 38, border: '1px solid var(--line-strong)', borderRadius: 8, padding: '0 10px' }}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="Enter 1234"
-                  />
-                  <button
-                    className="primary-btn"
-                    onClick={() => {
-                      saveAuthMode({ mode: 'otp_demo', label: `OTP · DEMO` });
-                      setOtpSent(false);
-                      setOtpPhone('');
-                      setOtpCode('');
-                      setShowAuthModal(false);
-                      setToast(lang === 'hi' ? 'डेमो OTP मोड सक्रिय (असली फ़ोन नंबर सहेजा नहीं गया)।' : 'Demo OTP mode active (phone number not stored).');
-                    }}
-                  >
-                    {lang === 'hi' ? 'पुष्टि करें (1234)' : 'Verify Demo (1234)'}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Real Working QR Profile Restore */}
-            <div className="faq-box" style={{ marginTop: 10 }}>
-              <strong style={{ display: 'block', marginBottom: 6 }}>
-                📷 {lang === 'hi' ? 'पुराने Haq QR कोड से प्रोफ़ाइल वापस लाएं (असली फ़ीचर)' : 'Restore Family Profiles from Haq QR Code (Live Feature)'}
-              </strong>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  style={{ flex: 1, height: 38, border: '1px solid var(--line-strong)', borderRadius: 8, padding: '0 10px' }}
-                  value={qrImportInput}
-                  onChange={(e) => setQrImportInput(e.target.value)}
-                  placeholder={lang === 'hi' ? 'QR टेक्स्ट यहाँ पेस्ट करें…' : 'Paste Haq QR code text here…'}
-                />
-                <button className="primary-btn" onClick={handleImportQr}>
-                  {lang === 'hi' ? 'लोड करें' : 'Restore'}
+                  }}
+                >
+                  <div className="auth-option-icon">G</div>
+                  <div>
+                    <strong>Continue with Google <span className="badge badge-demo" style={{ fontSize: 9, padding: '2px 6px' }}>CONFIG</span></strong>
+                    <span>{lang === 'hi' ? 'Vercel में VITE_GOOGLE_CLIENT_ID जोड़ें' : 'Add VITE_GOOGLE_CLIENT_ID in Vercel'}</span>
+                  </div>
                 </button>
+              )}
+
+              <button
+                className="primary-btn"
+                style={{ width: '100%', padding: '13px 18px' }}
+                onClick={() => {
+                  saveAuthMode({ mode: 'guest', label: lang === 'hi' ? 'अतिथि · निजी' : 'Guest · Zero PII' });
+                  setShowAuthModal(false);
+                  setShowProfilePicker(true);
+                  setToast(lang === 'hi' ? 'गोपनीय अतिथि मोड चालू है।' : 'Guest Zero-PII Mode active.');
+                }}
+              >
+                <LockKeyhole size={16} />
+                <span>{lang === 'hi' ? 'अतिथि के रूप में जारी रखें (सबसे निजी)' : 'Continue as Guest (Zero PII)'}</span>
+              </button>
+
+              <div className="auth-divider">{lang === 'hi' ? 'अन्य विकल्प' : 'More options'}</div>
+
+              <div className="auth-grid" style={{ margin: 0 }}>
+                <button
+                  className="auth-option"
+                  onClick={() => {
+                    const id = cscOperatorId.trim() || 'CSC-KA-01';
+                    saveAuthMode({ mode: 'csc', label: `CSC · ${id}` });
+                    setShowAuthModal(false);
+                    setShowProfilePicker(true);
+                    setToast(lang === 'hi' ? `CSC सहायक मोड चालू: ${id}` : `CSC Helper Mode active: ${id}`);
+                  }}
+                >
+                  <div className="auth-option-icon">🧑‍💼</div>
+                  <div>
+                    <strong>{lang === 'hi' ? 'CSC सहायक मोड' : 'CSC Helper Mode'}</strong>
+                    <span>{lang === 'hi' ? 'ऑपरेटर सत्र टैग' : 'Operator workspace'}</span>
+                  </div>
+                </button>
+
+                <button
+                  className="auth-option"
+                  onClick={() => {
+                    setToast(
+                      lang === 'hi'
+                        ? 'DigiLocker / Jan Parichay एकीकरण रोडमैप में है।'
+                        : 'DigiLocker / Jan Parichay integration is on our pilot roadmap.'
+                    );
+                  }}
+                >
+                  <div className="auth-option-icon">🏛️</div>
+                  <div>
+                    <strong>DigiLocker <span className="badge badge-demo" style={{ fontSize: 9, padding: '2px 5px' }}>SOON</span></strong>
+                    <span>{lang === 'hi' ? 'प्रमाण पत्र ऑटो-सत्यापन' : 'Verified certificates'}</span>
+                  </div>
+                </button>
+              </div>
+
+              {/* Real Working QR Profile Restore */}
+              <div className="faq-box" style={{ marginTop: 4, padding: 11 }}>
+                <strong style={{ display: 'block', marginBottom: 6, fontSize: 12.5 }}>
+                  📷 {lang === 'hi' ? 'पुराने Haq QR कोड से प्रोफ़ाइल वापस लाएं' : 'Restore profiles from a Haq QR code'}
+                </strong>
+                <div style={{ display: 'flex', gap: 7 }}>
+                  <input
+                    style={{ flex: 1, minWidth: 0, height: 36, border: '1px solid var(--line-strong)', borderRadius: 8, padding: '0 10px', fontSize: 13 }}
+                    value={qrImportInput}
+                    onChange={(e) => setQrImportInput(e.target.value)}
+                    placeholder={lang === 'hi' ? 'QR टेक्स्ट पेस्ट करें…' : 'Paste Haq QR code text…'}
+                  />
+                  <button className="secondary-btn" style={{ padding: '0 14px', height: 36 }} onClick={handleImportQr}>
+                    {lang === 'hi' ? 'लोड करें' : 'Restore'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>

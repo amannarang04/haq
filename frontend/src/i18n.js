@@ -124,7 +124,7 @@ export const UI = {
     eligibleWord: 'eligible',
     nearMissWord: 'near-miss',
 
-    proofEyebrow: 'E-CELL × WADHWANI FOUNDATION · TRUST & SCALE',
+    proofEyebrow: 'TRUST, PROOF & SCALE',
     proofTitle: 'Proof, honesty & how Haq scales',
     proofSub: 'Every decision is testable, auditable, offline-ready, and gated by human review — zero silent hallucinations.',
     refreshBtn: 'Refresh live checks',
@@ -319,7 +319,7 @@ export const UI = {
     eligibleWord: 'पात्र',
     nearMissWord: 'नज़दीकी चूक',
 
-    proofEyebrow: 'E-CELL × WADHWANI FOUNDATION · प्रमाण व पैमाना',
+    proofEyebrow: 'प्रमाण, पारदर्शिता व पैमाना',
     proofTitle: 'सबूत, ईमानदारी और विस्तार क्षमता',
     proofSub: 'हर फ़ैसला परीक्षित, पारदर्शी, ऑफ़लाइन तैयार और मानवीय समीक्षा से जुड़ा है।',
     refreshBtn: 'लाइव जाँच ताज़ा करें',
