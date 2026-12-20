@@ -783,6 +783,14 @@ a { color: var(--teal); }
   line-height: 1.45;
   background: #edf4f2;
   color: var(--ink);
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.msg-bubble > span {
+  flex: 1;
+  min-width: 0;
 }
 
 .msg.user .msg-bubble {
@@ -794,9 +802,14 @@ a { color: var(--teal); }
   border: 0;
   background: transparent;
   color: var(--teal);
-  padding: 2px 4px;
-  margin-left: 4px;
-  vertical-align: middle;
+  padding: 2px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.msg-speak:hover {
+  background: rgba(11, 122, 110, 0.12);
 }
 
 /* Demo Bar */

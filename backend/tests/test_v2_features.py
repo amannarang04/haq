@@ -238,3 +238,14 @@ def test_inline_correction_on_pending_confirmation():
     assert r2['type'] == 'confirmation_required'
     assert r2['fact'] == 'age'
     assert r2['value'] == 24
+
+def test_greetings_and_typos_get_warm_reply_with_question():
+    s = new_session()
+    sid = s['session_id']
+    for msg in ('helo', 'hello', 'hi', 'namaste', 'ok', 'thanks'):
+        r = client.post(f'/session/{sid}/text', json={'text': msg, 'language': 'en'}).json()
+        assert r['type'] in {'greeting_reply', 'smalltalk_reply'}
+        assert 'could not catch' not in r['spoken_text'].lower()
+    r_hi = client.post(f'/session/{sid}/text', json={'text': 'नमस्ते', 'language': 'hi'}).json()
+    assert r_hi['type'] == 'greeting_reply'
+    assert 'नमस्ते' in r_hi['spoken_text']

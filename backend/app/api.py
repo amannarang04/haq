@@ -312,7 +312,68 @@ def session_text(session_id: str, request: TextRequest):
     all_schemes = load_schemes()
     text = request.text.strip()
 
-    # 1. Handle "why?" / "kyun?" without losing session state
+    # 1. Warm conversational intents: greetings, thanks, ok, help, bye (never say "couldn't catch" to "hello"!)
+    lower_clean = text.lower().strip('!.,? ')
+    if not member.pending and not session.pending_household:
+        tpl = load_templates(lang)
+        q_fact = member.current_fact or next_fact(all_schemes, member.confirmed, [], member.declined)
+        q_text = tpl.get(q_fact, tpl.get('complete', '')) if q_fact else tpl.get('complete', '')
+        greeting_words = ('hi', 'hii', 'hiii', 'helo', 'hello', 'helloo', 'hey', 'heyy', 'namaste', 'namaskar', 'pranam', 'salaam', 'salam', 'good morning', 'good afternoon', 'good evening', 'नमस्ते', 'नमस्कार', 'हैलो', 'हेलो', 'हाय', 'प्रणाम', 'सलाम')
+        thanks_words = ('thanks', 'thank you', 'thx', 'ty', 'shukriya', 'dhanyawad', 'dhanyavaad', 'धन्यवाद', 'शुक्रिया', 'थैंक्यू')
+        help_words = ('help', 'madad', 'start', 'begin', 'what can you do', 'menu', 'मदद', 'सहायता', 'शुरू')
+        ok_words = ('ok', 'okay', 'oky', 'achha', 'accha', 'theek hai', 'thik hai', 'sure', 'ready', 'alright', 'fine', 'ठीक है', 'अच्छा')
+        bye_words = ('bye', 'goodbye', 'alvida', 'see you', 'बाय', 'अलविदा')
+
+        if lower_clean in greeting_words or any(lower_clean.startswith(g + ' ') and len(lower_clean.split()) <= 3 for g in greeting_words):
+            greet = (
+                'नमस्ते! मैं आपकी मदद के लिए तैयार हूँ। आइए कुछ आसान सवालों से शुरू करते हैं:'
+                if lang == 'hi'
+                else 'Namaste! Happy to help you find government schemes you qualify for. Let us start with a quick question:'
+            )
+            payload = _session_payload(session, member, lang)
+            payload['type'] = 'greeting_reply'
+            payload['spoken_text'] = f'{greet} {q_text}'.strip()
+            return payload
+        if lower_clean in thanks_words or (len(lower_clean.split()) <= 3 and any(w in lower_clean for w in thanks_words)):
+            msg = (
+                'आपका स्वागत है! आप "मेरे लाभ" में कागज़ों की सूची देख सकते हैं या परिवार के किसी और सदस्य की जाँच कर सकते हैं।'
+                if lang == 'hi'
+                else 'You are welcome! You can check your document checklist under My Benefits or check another family member anytime.'
+            )
+            payload = _session_payload(session, member, lang)
+            payload['type'] = 'smalltalk_reply'
+            payload['spoken_text'] = msg
+            return payload
+        if lower_clean in help_words:
+            msg = (
+                f'मैं 5 सरकारी योजनाओं की जाँच कर सकता हूँ — ई-श्रम, PM-SYM, अटल पेंशन (APY), PMSBY और PM-YASASVI छात्रवृत्ति। {q_text}'
+                if lang == 'hi'
+                else f'I can check 5 official schemes — e-Shram, PM-SYM, APY, PMSBY, and PM-YASASVI scholarship. {q_text}'
+            )
+            payload = _session_payload(session, member, lang)
+            payload['type'] = 'smalltalk_reply'
+            payload['spoken_text'] = msg.strip()
+            return payload
+        if lower_clean in ok_words:
+            msg = (
+                f'बहुत अच्छा! {q_text}' if lang == 'hi' else f'Great! {q_text}'
+            )
+            payload = _session_payload(session, member, lang)
+            payload['type'] = 'smalltalk_reply'
+            payload['spoken_text'] = msg.strip()
+            return payload
+        if lower_clean in bye_words:
+            msg = (
+                'धन्यवाद! जाने से पहले "शेयर / QR" से अपना सारांश सहेज लें ताकि CSC पर काम आसान हो।'
+                if lang == 'hi'
+                else 'Take care! Before leaving, tap Share / QR to save your checklist for your CSC visit.'
+            )
+            payload = _session_payload(session, member, lang)
+            payload['type'] = 'smalltalk_reply'
+            payload['spoken_text'] = msg
+            return payload
+
+    # 1b. Handle "why?" / "kyun?" without losing session state
     if is_why_question(text):
         fact = member.current_fact or next_fact(all_schemes, member.confirmed, [], member.declined) or 'age'
         explanation = why_for_fact(all_schemes, fact, lang)
