@@ -36,6 +36,14 @@ function App(){
   const [profile, setProfile] = useState({ age:24, monthly_income:14000, annual_family_income:252000, is_unorganised_worker:true, category:'OBC', is_epf_esic_member:false, is_nps_member:false, is_income_tax_payer:false });
   const [results, setResults] = useState([]);
   const [apiState, setApiState] = useState('loading');
+  const [sessionId, setSessionId] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/session`, { method:'POST' })
+      .then(response => response.json())
+      .then(payload => setSessionId(payload.session_id))
+      .catch(() => setSessionId(null));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +56,31 @@ function App(){
   }, [profile]);
 
   const filtered = useMemo(() => activeCard === 'all' ? results : results.filter(s=>s.status===activeCard), [activeCard, results]);
-  const send = () => { if(!input.trim()) return; setMessages([...messages,{from:'user',text:input.trim(),time:'now'},{from:'haq',text:'I heard you. I’ll keep this as a draft fact until you confirm it. For this demo, the next best question is your category.',time:'now'}]); setInput(''); };
+  const applySessionResults = payload => {
+    const memberResults = payload?.results?.[0]?.results || [];
+    if (memberResults.length) setResults(memberResults.map(result => ({ ...result, ...(schemeCatalog[result.scheme_id] || {}) })));
+  };
+  const send = async () => {
+    const text = input.trim();
+    if (!text) return;
+    setInput('');
+    setMessages(previous => [...previous, {from:'user', text, time:'now'}]);
+    if (!sessionId) { setMessages(previous => [...previous, {from:'haq',text:'The local session is not ready yet. Please try once more.',time:'now'}]); return; }
+    try {
+      const response = await fetch(`${API_URL}/session/${sessionId}/text`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text})});
+      const payload = await response.json();
+      applySessionResults(payload);
+      if (payload.type === 'confirmation_required') setMessages(previous => [...previous, {from:'haq', text:payload.spoken_text, time:'now', confirm:true, fact:payload.fact}]);
+      else setMessages(previous => [...previous, {from:'haq', text:lang === 'हिं' ? 'Maine aapka jawab note kar liya. Agla sawaal poochti hoon.' : 'I recorded that answer. I’ll ask the next question.', time:'now'}]);
+    } catch { setMessages(previous => [...previous, {from:'haq',text:'I could not reach the local session. Typed fallback is still available after restarting the API.',time:'now'}]); }
+  };
+  const confirmFact = async (fact, confirmed) => {
+    if (!sessionId || !fact) return;
+    const response = await fetch(`${API_URL}/session/${sessionId}/confirm`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({fact, confirmed})});
+    const payload = await response.json();
+    applySessionResults(payload);
+    setMessages(previous => [...previous, {from:'haq', text:confirmed ? (lang === 'हिं' ? 'Theek hai, maine ise confirm kar diya.' : 'Confirmed. I’ll use this fact in the rules.') : (lang === 'हिं' ? 'Theek hai, ise dobara poochte hain.' : 'Okay, I’ll ask that again with different wording.'), time:'now'}]);
+  };
   const share = () => setShowShare(true);
 
   return <div className="app-shell">
@@ -75,7 +107,7 @@ function App(){
             <div className="scheme-list">{filtered.map(s=><SchemeCard key={s.scheme_id} scheme={s} expanded={expanded===s.scheme_id} onToggle={()=>setExpanded(expanded===s.scheme_id?'':s.scheme_id)}/>)}</div>
             <button className="household-banner" onClick={()=>setActive('household')}><div className="banner-icon"><Waypoints size={21}/></div><div><strong>Check someone else at home</strong><span>Find scholarships and support for your family too.</span></div><ArrowRight size={19}/></button>
           </div>
-          <aside className="right-column"><Conversation messages={messages} input={input} setInput={setInput} send={send} listening={listening} setListening={setListening} lang={lang}/><div className="roadmap-card"><div className="card-title"><div><span className="section-kicker">YOUR NEXT BEST STEPS</span><h3>A clear path forward</h3></div><Waypoints size={21}/></div><div className="roadmap"><Step number="1" title="Prepare Aadhaar and bank account with IFSC" meta="For e-Shram and PM-SYM · 5 min"/><Step number="2" title="Visit your nearest CSC" meta="Register + enquire about PM-SYM"/><Step number="3" title="Ask your college for an income certificate" meta="Could unlock scholarship support" last/></div><button className="text-button" onClick={share}>Share this roadmap <ArrowRight size={15}/></button></div></aside>
+          <aside className="right-column"><Conversation messages={messages} input={input} setInput={setInput} send={send} listening={listening} setListening={setListening} lang={lang} onConfirm={confirmFact}/><div className="roadmap-card"><div className="card-title"><div><span className="section-kicker">YOUR NEXT BEST STEPS</span><h3>A clear path forward</h3></div><Waypoints size={21}/></div><div className="roadmap"><Step number="1" title="Prepare Aadhaar and bank account with IFSC" meta="For e-Shram and PM-SYM · 5 min"/><Step number="2" title="Visit your nearest CSC" meta="Register + enquire about PM-SYM"/><Step number="3" title="Ask your college for an income certificate" meta="Could unlock scholarship support" last/></div><button className="text-button" onClick={share}>Share this roadmap <ArrowRight size={15}/></button></div></aside>
         </section>
       </div>
     </main>
@@ -92,7 +124,7 @@ function SchemeCard({scheme,expanded,onToggle}){
   const sourceLabel = scheme.verified === false ? 'Demo rule · not verified' : `Official source · ${scheme.last_verified || 'date pending'}`;
   return <article className={`scheme-card ${expanded?'expanded':''}`}><div className="scheme-main" onClick={onToggle}><div className={`scheme-icon ${scheme.color}`}>{scheme.icon}</div><div className="scheme-info"><div className="scheme-top"><Badge tone={tone}>{statusLabel}</Badge><span className="scheme-kind">{scheme.kind}</span>{scheme.verified === false && <Badge tone="warning">DEMO</Badge>}</div><h3>{scheme.name?.en || scheme.scheme_id}</h3><p>{scheme.copy}{unknownCount > 0 && ` ${unknownCount} answer${unknownCount === 1 ? '' : 's'} still needed.`}</p><div className="reason-inline">{reasons.slice(0,2).map(([t,x])=><span key={x}>{t==='pass'?<Check size={14}/>:<CircleHelp size={14}/>} {x}</span>)}{reasons.length>2&&<span className="more">+{reasons.length-2} checks</span>}{unknownCount > 0 && <span className="more">{unknownCount} unknown</span>}</div></div><div className="scheme-right"><ChevronDown size={18} className={expanded?'rotate':''}/></div></div>{expanded&&<div className="scheme-details"><div className="detail-col"><span className="detail-label">WHY THIS RESULT</span>{reasons.map(([t,x])=><div className={`detail-row ${t}`} key={x}>{t==='pass'?<Check size={15}/>:<CircleHelp size={15}/>}<span>{x}</span></div>)}</div><div className="detail-col"><span className="detail-label">CARRY WITH YOU</span>{(scheme.documents || []).map(d=><div className="detail-row doc" key={d}><FileText size={15}/><span>{d}</span></div>)}<div className="where"><span>Where to go</span><strong>{scheme.where}</strong></div></div><div className="source-line"><BookOpen size={14}/> {sourceLabel}<a href={scheme.source_url} target="_blank" rel="noreferrer">Open source ↗</a></div></div>}</article>
 }
-function Conversation({messages,input,setInput,send,listening,setListening,lang}){const incomePrompt = lang === 'हिं' ? 'Aapki mahine ki kamai kitni hai? Udaharan: terah hazaar rupaye.' : 'What is your monthly income? You can say, for example, “thirteen thousand rupees”.'; return <div className="conversation-card"><div className="card-title"><div><span className="section-kicker">VOICE ASSISTANT</span><h3>Talk to Haq</h3></div><Badge tone="neutral"><span className="green-dot"/> Listening ready</Badge></div><div className="message-list">{messages.slice(-5).map((m,i)=>{const text = lang === 'हिं' && m.from === 'haq' && m.text.startsWith('What is your monthly income?') ? incomePrompt : m.text; return <div className={`message ${m.from}`} key={i}><div className="message-avatar">{m.from==='haq'?<Bot size={15}/>:<span>R</span>}</div><div><div className="message-bubble">{text}{m.confirm&&<div className="confirm-row"><button><Check size={14}/> Yes, correct</button><button><RotateCcw size={14}/> Change</button></div>}</div><span className="message-time">{m.time}</span></div></div>})}</div><div className="composer"><div className="composer-input"><input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder={lang === 'हिं' ? 'Jawaab type karein ya mic dabayein…' : 'Type a reply or tap the mic…'}/><IconButton label="Send" onClick={send}><ArrowRight size={17}/></IconButton></div><button className={`mic-button ${listening?'listening':''}`} onClick={()=>setListening(!listening)}>{listening?<Pause size={22}/>:<Mic size={22}/>}<span>{listening?'Listening…':'Tap to speak'}</span></button></div><div className="conversation-foot"><span><ShieldCheck size={14}/> Facts are confirmed before they’re used</span><button><Volume2 size={14}/> Read aloud</button></div></div>}
+function Conversation({messages,input,setInput,send,listening,setListening,lang,onConfirm}){const incomePrompt = lang === 'हिं' ? 'Aapki mahine ki kamai kitni hai? Udaharan: terah hazaar rupaye.' : 'What is your monthly income? You can say, for example, “thirteen thousand rupees”.'; return <div className="conversation-card"><div className="card-title"><div><span className="section-kicker">VOICE ASSISTANT</span><h3>Talk to Haq</h3></div><Badge tone="neutral"><span className="green-dot"/> Listening ready</Badge></div><div className="message-list">{messages.slice(-5).map((m,i)=>{const text = lang === 'हिं' && m.from === 'haq' && m.text.startsWith('What is your monthly income?') ? incomePrompt : m.text; return <div className={`message ${m.from}`} key={i}><div className="message-avatar">{m.from==='haq'?<Bot size={15}/>:<span>R</span>}</div><div><div className="message-bubble">{text}{m.confirm&&<div className="confirm-row"><button onClick={()=>onConfirm(m.fact,true)}><Check size={14}/> Yes, correct</button><button onClick={()=>onConfirm(m.fact,false)}><RotateCcw size={14}/> Change</button></div>}</div><span className="message-time">{m.time}</span></div></div>})}</div><div className="composer"><div className="composer-input"><input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder={lang === 'हिं' ? 'Jawaab type karein ya mic dabayein…' : 'Type a reply or tap the mic…'}/><IconButton label="Send" onClick={send}><ArrowRight size={17}/></IconButton></div><button className={`mic-button ${listening?'listening':''}`} onClick={()=>setListening(!listening)}>{listening?<Pause size={22}/>:<Mic size={22}/>}<span>{listening?'Listening…':'Tap to speak'}</span></button></div><div className="conversation-foot"><span><ShieldCheck size={14}/> Facts are confirmed before they’re used</span><button><Volume2 size={14}/> Read aloud</button></div></div>}
 function Step({number,title,meta,done,last}){return <div className={`step ${last?'last':''}`}><div className={`step-number ${done?'done':''}`}>{done?<Check size={15}/>:number}</div><div><strong>{title}</strong><span>{meta}</span></div></div>}
 
 createRoot(document.getElementById('root')).render(<App/>);
