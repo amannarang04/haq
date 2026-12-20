@@ -263,3 +263,8 @@ haq/
 - **Guidance only:** Haq provides rule-based guidance, not an official government decision. Always confirm final eligibility on the official portal or at a CSC.
 - **Privacy by design:** Zero Aadhaar numbers, names, or phone numbers are requested or stored.
 - **Next steps:** Complete second-person review of APY, PMSBY, and Karnataka scholarship procedure; optionally add free neural voice providers (`edge-tts` / Groq Whisper / Bhashini alongside offline fallbacks); run the Kannada real-speaker quality gate; pilot with CSC & NGO partners.
+
+
+## 📄 License
+
+Haq is released under the [MIT License](LICENSE). You are free to use, modify, and distribute the code with attribution and the license notice preserved.
