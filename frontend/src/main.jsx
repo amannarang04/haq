@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { QRCodeCanvas } from 'qrcode.react';
 import { ArrowRight, BadgeCheck, BookOpen, Bot, Check, ChevronDown, CircleHelp, ClipboardList, Download, FileText, Globe2, Home, Languages, LockKeyhole, Mic, Pause, Play, RotateCcw, ShieldCheck, Sparkles, Volume2, WalletCards, Waypoints, X } from 'lucide-react';
 import './styles.css';
 
@@ -38,6 +39,7 @@ function App(){
   const [apiState, setApiState] = useState('loading');
   const [sessionId, setSessionId] = useState(null);
   const [actions, setActions] = useState({roadmap:[], unlock_suggestions:[]});
+  const [handoff, setHandoff] = useState(null);
 
   useEffect(() => {
     fetch(`${API_URL}/session`, { method:'POST' })
@@ -110,6 +112,7 @@ function App(){
     } catch { setListening(false); setMessages(previous => [...previous, {from:'haq', text:'Microphone permission was not available. Typed fallback is ready.', time:'now'}]); }
   };
   const readAloud = text => { if (text && window.speechSynthesis) { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = lang === 'हिं' ? 'hi-IN' : 'en-IN'; window.speechSynthesis.speak(utterance); } };
+  const createHandoff = async () => { if (!sessionId) return; const response = await fetch(`${API_URL}/session/${sessionId}/qr`); setHandoff(await response.json()); };
   const share = () => setShowShare(true);
 
   return <div className="app-shell">
@@ -140,7 +143,7 @@ function App(){
         </section>
       </div>
     </main>
-    {showShare && <div className="modal-backdrop" onClick={()=>setShowShare(false)}><div className="share-modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setShowShare(false)}><X size={18}/></button><div className="modal-icon"><ClipboardList size={22}/></div><span className="section-kicker">READY TO TAKE WITH YOU</span><h2>Your Haq summary</h2><p>Copy this summary or download it. Nothing is shared until you choose an action.</p><div className="summary-box"><strong>Ramesh · Karnataka</strong><span>2 likely matches · 1 near-miss</span><span>Next: Aadhaar-linked mobile, CSC visit, income certificate</span></div><div className="modal-actions"><button className="secondary-cta" onClick={()=>navigator.clipboard?.writeText('Haq summary: 2 likely matches, 1 near-miss. Next: prepare Aadhaar-linked mobile, visit a CSC, ask college for income certificate.')}>Copy text</button><button className="primary-cta" onClick={()=>window.print()}><Download size={17}/> Download</button></div><small><LockKeyhole size={12}/> User-initiated sharing only</small></div></div>}
+    {showShare && <div className="modal-backdrop" onClick={()=>setShowShare(false)}><div className="share-modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setShowShare(false)}><X size={18}/></button><div className="modal-icon"><ClipboardList size={22}/></div><span className="section-kicker">READY TO TAKE WITH YOU</span><h2>Your Haq summary</h2><p>Copy this summary or download it. Nothing is shared until you choose an action.</p><div className="summary-box"><strong>Ramesh · Karnataka</strong><span>2 likely matches · 1 near-miss</span><span>Next: Aadhaar-linked mobile, CSC visit, income certificate</span></div>{handoff && <div className="qr-box"><QRCodeCanvas value={handoff.qr_text} size={150} includeMargin/><span>Temporary handoff · expires in 30 minutes</span></div>}<div className="modal-actions"><button className="secondary-cta" onClick={()=>navigator.clipboard?.writeText('Haq summary: 2 likely matches, 1 near-miss. Next: prepare Aadhaar-linked mobile, visit a CSC, ask college for income certificate.')}>Copy text</button><button className="secondary-cta" onClick={createHandoff}><ShieldCheck size={17}/> Create QR handoff</button><button className="primary-cta" onClick={()=>window.print()}><Download size={17}/> Download</button></div><small><LockKeyhole size={12}/> User-initiated sharing only · QR contains coarse confirmed facts only</small></div></div>}
   </div>
 }
 

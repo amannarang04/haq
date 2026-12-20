@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, Literal
+from datetime import date
+from .governance import freshness
 
 Outcome = Literal['pass', 'fail', 'unknown']
 Status = Literal['eligible', 'not_eligible', 'near_miss', 'insufficient_information']
@@ -45,7 +47,7 @@ def numeric_gap(value: Any, op: str, target: Any) -> int | float | None:
     if op in ('gte', 'gt'): return max(0, target - value)
     return None
 
-def evaluate_scheme(scheme: dict, profile: dict) -> dict:
+def evaluate_scheme(scheme: dict, profile: dict, today: date | None = None) -> dict:
     results: list[ConditionResult] = []
     for condition in scheme.get('conditions', []):
         value = profile.get(condition['fact'])
@@ -61,6 +63,9 @@ def evaluate_scheme(scheme: dict, profile: dict) -> dict:
         if margin is not None and failed[0].gap is not None and failed[0].gap <= margin:
             near = failed[0]
     status: Status = 'near_miss' if near else ('not_eligible' if failed else ('insufficient_information' if unknown else 'eligible'))
+    freshness_state = freshness(scheme, today)
+    if status == 'eligible' and freshness_state['stale']:
+        status = 'insufficient_information'
     provided_documents = set(profile.get('documents_have', []))
     document_status = [{'id': document, 'status': 'have' if document in provided_documents else 'missing'} for document in scheme.get('documents', [])]
-    return {'scheme_id': scheme['scheme_id'], 'name': scheme.get('name', {}), 'status': status, 'matched_conditions': [r.condition_id for r in mandatory if r.outcome == 'pass'], 'failed_conditions': [r.condition_id for r in failed], 'unknown_conditions': [r.condition_id for r in unknown], 'conditions': [r.__dict__ for r in results], 'near_miss': ({'condition': near.condition_id, 'gap': near.gap} if near else None), 'source_url': scheme.get('source_url'), 'last_verified': scheme.get('last_verified'), 'review_by': scheme.get('review_by'), 'verified': scheme.get('verified', True), 'documents': scheme.get('documents', []), 'document_status': document_status, 'outcome_type': scheme.get('outcome_type', 'benefit')}
+    return {'scheme_id': scheme['scheme_id'], 'name': scheme.get('name', {}), 'status': status, 'matched_conditions': [r.condition_id for r in mandatory if r.outcome == 'pass'], 'failed_conditions': [r.condition_id for r in failed], 'unknown_conditions': [r.condition_id for r in unknown], 'conditions': [r.__dict__ for r in results], 'near_miss': ({'condition': near.condition_id, 'gap': near.gap} if near else None), 'source_url': scheme.get('source_url'), 'last_verified': scheme.get('last_verified'), 'review_by': scheme.get('review_by'), 'verified': scheme.get('verified', True), 'freshness_warning': 'Rule needs review before a firm result.' if freshness_state['stale'] else None, 'documents': scheme.get('documents', []), 'document_status': document_status, 'outcome_type': scheme.get('outcome_type', 'benefit')}

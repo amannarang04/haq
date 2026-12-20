@@ -9,6 +9,7 @@ from .session import store, Member
 from .extractor import extract_facts
 from .speech import speech_status, transcribe_bytes
 from .actions import unlock_suggestions, build_roadmap
+from .governance import validate_for_studio, append_review
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title='Haq local-first API', version='0.1.0')
@@ -67,6 +68,14 @@ class WhatIfRequest(BaseModel):
 class DocumentRequest(BaseModel):
     document_id: str
     have: bool = True
+
+class StudioRequest(BaseModel):
+    rule: dict
+
+class ReviewRequest(BaseModel):
+    rule_id: str
+    session_id: str | None = None
+    note: str
 
 def _session_or_404(session_id: str):
     try:
@@ -174,3 +183,26 @@ def reset_session(session_id: str):
     _session_or_404(session_id)
     store.reset(session_id)
     return {'reset': True, 'session_id': session_id}
+
+@app.post('/studio/validate')
+def studio_validate(request: StudioRequest):
+    return validate_for_studio(request.rule)
+
+@app.post('/studio/export')
+def studio_export(request: StudioRequest):
+    validation = validate_for_studio(request.rule)
+    return {'exported': validation['valid'], 'validation': validation, 'format': 'json'}
+
+@app.post('/review')
+def report_wrong_answer(request: ReviewRequest):
+    append_review(ROOT, request.model_dump())
+    return {'queued': True}
+
+@app.get('/operator/metrics')
+def operator_metrics():
+    matched = {}
+    for session in store.sessions.values():
+        for member in session.members.values():
+            for result in [evaluate_scheme(scheme, member.confirmed) for scheme in load_schemes()]:
+                if result['status'] == 'eligible': matched[result['scheme_id']] = matched.get(result['scheme_id'], 0) + 1
+    return {'sessions':len(store.sessions), 'matched_schemes':matched, 'privacy':'anonymous in-memory aggregate'}
