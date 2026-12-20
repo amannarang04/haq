@@ -1052,7 +1052,7 @@ function App() {
         </div>
       </header>
 
-      <main className="site-main">
+      <main className="site-main" id="main-content" tabIndex="-1">
         {toast && (
           <div className="toast-bar no-print">
             <div className="toast">
