@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from app.engine import compare, evaluate_scheme
 
 def test_inclusive_limit_and_near_miss():
@@ -22,3 +24,8 @@ def test_operators():
     assert compare('OBC', 'in', ['SC','OBC']) == 'pass'
     assert compare(True, 'is_true', None) == 'pass'
     assert compare(None, 'eq', 'x') == 'unknown'
+
+def test_pm_sym_has_explicit_exclusions():
+    rule = json.loads((Path(__file__).parents[1] / 'rules' / 'pm_sym.json').read_text(encoding='utf-8'))
+    ids = {condition['id'] for condition in rule['conditions']}
+    assert {'no_epfo_esic', 'no_nps', 'not_income_tax_payer', 'unorganised_worker'} <= ids

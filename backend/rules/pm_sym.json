@@ -10,6 +10,7 @@
     {"id":"monthly_income","fact":"monthly_income","op":"lte","value":15000,"mandatory":true,"near_miss_margin":5000,"explain_key":"monthly_income"},
     {"id":"unorganised_worker","fact":"is_unorganised_worker","op":"is_true","value":true,"mandatory":true,"explain_key":"unorganised_worker"},
     {"id":"no_epfo_esic","fact":"is_epf_esic_member","op":"is_false","value":false,"mandatory":true,"explain_key":"no_epfo_esic"},
+    {"id":"no_nps","fact":"is_nps_member","op":"is_false","value":false,"mandatory":true,"explain_key":"no_nps"},
     {"id":"not_income_tax_payer","fact":"is_income_tax_payer","op":"is_false","value":false,"mandatory":true,"explain_key":"not_income_tax_payer"}
   ],
   "documents": ["aadhaar", "savings_bank_passbook", "mobile_phone"],

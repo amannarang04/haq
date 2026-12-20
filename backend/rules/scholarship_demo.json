@@ -1,0 +1,17 @@
+{
+  "scheme_id": "scholarship",
+  "name": {"en": "Post-matric scholarship"},
+  "outcome_type": "benefit",
+  "verified": false,
+  "source_url": "https://scholarships.gov.in/faq",
+  "last_verified": null,
+  "review_by": null,
+  "conditions": [
+    {"id":"student_status","fact":"is_student","op":"is_true","value":true,"mandatory":true,"explain_key":"student_status"},
+    {"id":"category","fact":"category","op":"eq","value":"OBC","mandatory":true,"explain_key":"category"},
+    {"id":"annual_family_income","fact":"annual_family_income","op":"lte","value":250000,"mandatory":true,"near_miss_margin":5000,"explain_key":"annual_family_income"}
+  ],
+  "documents": ["income_certificate", "category_certificate", "bonafide_certificate"],
+  "apply_at": ["college", "portal"],
+  "portal_url": "https://scholarships.gov.in/"
+}
