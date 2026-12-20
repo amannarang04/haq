@@ -68,6 +68,9 @@ function App() {
   const [simpleMode, setSimpleMode] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [speechRate, setSpeechRate] = useState(0.9); // calmer, clearer default pace
+  const [fontScale, setFontScale] = useState('normal'); // normal | large | xlarge
+  const [highContrast, setHighContrast] = useState(false);
+  const [openFaqAcc, setOpenFaqAcc] = useState(0);
 
   const [sessionId, setSessionId] = useState(null);
   const [apiOnline, setApiOnline] = useState('connecting');
@@ -870,7 +873,7 @@ function App() {
           : lang === 'hi' ? 'बोलने के लिए माइक दबाएं' : 'Tap the mic to speak';
 
   return (
-    <div className="site-shell">
+    <div className={`site-shell ${fontScale === 'large' ? 'a11y-large' : fontScale === 'xlarge' ? 'a11y-xlarge' : ''} ${highContrast ? 'a11y-contrast' : ''}`}>
       {/* ───── Clean Public Website Navbar ───── */}
       <header className="site-header no-print">
         <div className="nav-inner">
@@ -900,6 +903,18 @@ function App() {
           </nav>
 
           <div className="nav-controls">
+            <div className="a11y-group hide-mobile" aria-label="Text size">
+              <button className={fontScale === 'normal' ? 'active' : ''} onClick={() => setFontScale('normal')} title="Normal text">A</button>
+              <button className={fontScale === 'large' ? 'active' : ''} onClick={() => setFontScale('large')} title="Larger text">A+</button>
+              <button className={fontScale === 'xlarge' ? 'active' : ''} onClick={() => setFontScale('xlarge')} title="Extra large text">A++</button>
+            </div>
+            <button
+              className="icon-chip hide-mobile"
+              onClick={() => setHighContrast((v) => !v)}
+              title={highContrast ? 'Standard contrast' : 'High contrast'}
+            >
+              {highContrast ? '◐' : '◑'}
+            </button>
             <button
               className="icon-chip hide-mobile"
               onClick={() => {
@@ -972,6 +987,30 @@ function App() {
                       <BookOpen size={16} /> {lang === 'hi' ? '5 योजनाएं देखें' : 'Browse 5 Schemes'}
                     </button>
                   </div>
+                  <div className="hero-persona-row">
+                    <span className="hero-persona-label">{lang === 'hi' ? 'त्वरित शुरुआत:' : 'Quick start:'}</span>
+                    <button
+                      className="hero-persona-btn"
+                      onClick={() => {
+                        assistantSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        handleSubmitText(SYNTHETIC_DEMO_SCRIPTS[0].text[lang]);
+                      }}
+                    >
+                      {lang === 'hi' ? '👷 कामगार' : '👷 Worker'}
+                    </button>
+                    <button
+                      className="hero-persona-btn"
+                      onClick={() => handleAddMember('sister', { is_student: true })}
+                    >
+                      {lang === 'hi' ? '🎓 कॉलेज बहन' : '🎓 Student Sister'}
+                    </button>
+                    <button
+                      className="hero-persona-btn"
+                      onClick={() => handleAddMember('father', {})}
+                    >
+                      {lang === 'hi' ? '👴 पिता (पेंशन/बीमा)' : '👴 Parent (Insurance)'}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="hero-trust-row">
@@ -995,6 +1034,11 @@ function App() {
                       <strong>{lang === 'hi' ? 'पूरे परिवार की एक साथ जाँच' : 'Whole-household benefit sweep'}</strong>
                       <span>{lang === 'hi' ? 'कामगार, छात्र और माता-पिता' : 'Workers, students & parents'}</span>
                     </div>
+                  </div>
+                  <div className="hero-proof-mini">
+                    <div><strong>30/30</strong><small>{lang === 'hi' ? 'सटीकता' : 'Personas'}</small></div>
+                    <div><strong>5</strong><small>{lang === 'hi' ? 'योजनाएं' : 'Schemes'}</small></div>
+                    <div><strong>0</strong><small>{lang === 'hi' ? 'निजी डेटा' : 'PII Saved'}</small></div>
                   </div>
                 </div>
               </div>
@@ -1328,6 +1372,93 @@ function App() {
                   })}
                 </div>
               </section>
+
+              {/* Side-by-Side Comparison Matrix */}
+              <section className="compare-section">
+                <span className="eyebrow">{lang === 'hi' ? 'तुलना तालिका' : 'AT A GLANCE'}</span>
+                <h2 style={{ margin: '6px 0 0', fontSize: 24, fontWeight: 800 }}>
+                  {lang === 'hi' ? 'सभी 5 योजनाओं की सीधी तुलना' : 'Compare all 5 schemes side by side'}
+                </h2>
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="compare-table">
+                    <thead>
+                      <tr>
+                        <th>{lang === 'hi' ? 'योजना' : 'Scheme'}</th>
+                        <th>{lang === 'hi' ? 'प्रमुख लाभ' : 'Benefit'}</th>
+                        <th>{lang === 'hi' ? 'उम्र / वर्ग' : 'Age / Group'}</th>
+                        <th>{lang === 'hi' ? 'आवेदन केंद्र' : 'Apply At'}</th>
+                        <th>{lang === 'hi' ? 'आपकी स्थिति' : 'Your Status'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        { id: 'eshram', age: { en: '16–59 · Unorganised worker', hi: '16–59 · असंगठित कामगार' }, where: { en: 'CSC / eshram.gov.in', hi: 'CSC / eshram.gov.in' } },
+                        { id: 'pm-sym', age: { en: '18–40 · ≤ ₹15k/mo', hi: '18–40 · ≤ ₹15k/माह' }, where: { en: 'CSC / maandhan.in', hi: 'CSC / maandhan.in' } },
+                        { id: 'apy', age: { en: '18–40 · Non-taxpayer', hi: '18–40 · गैर-करदाता' }, where: { en: 'Bank / Post office', hi: 'बैंक / डाकघर' } },
+                        { id: 'pmsby', age: { en: '18–70 · Bank account', hi: '18–70 · बैंक खाता' }, where: { en: 'Bank / Post office', hi: 'बैंक / डाकघर' } },
+                        { id: 'scholarship', age: { en: 'OBC/EBC/DNT · Student', hi: 'OBC/EBC/DNT · छात्र' }, where: { en: 'College / NSP', hi: 'कॉलेज / NSP' } },
+                      ].map((row) => {
+                        const found = activeResults.find((r) => r.scheme_id === row.id);
+                        const meta = SCHEME_META[row.id] || { icon: '📋', benefitTag: { en: '', hi: '' } };
+                        return (
+                          <tr key={row.id} style={{ cursor: 'pointer' }} onClick={() => { setExpandedScheme(row.id); changeView('results'); }}>
+                            <td><strong>{meta.icon} {found?.name?.[lang] || found?.name?.en || row.id}</strong></td>
+                            <td>{meta.benefitTag?.[lang]}</td>
+                            <td>{row.age[lang]}</td>
+                            <td>{row.where[lang]}</td>
+                            <td><span className={`badge badge-${found?.status || 'insufficient_information'}`}>{statusLabel(found?.status || 'insufficient_information')}</span></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {/* Official FAQ Accordion */}
+              <section className="faq-section">
+                <div className="directory-head">
+                  <div>
+                    <span className="eyebrow">{lang === 'hi' ? 'अक्सर पूछे जाने वाले सवाल' : 'FREQUENT QUESTIONS'}</span>
+                    <h2>{lang === 'hi' ? 'हक़ कैसे काम करता है?' : 'Answers you can trust'}</h2>
+                  </div>
+                </div>
+                {[
+                  {
+                    q: { en: 'Does Haq use AI to decide if I qualify?', hi: 'क्या हक़ की पात्रता AI तय करता है?' },
+                    a: { en: 'No. Speech and input parsing help understand your words, but eligibility is decided strictly by deterministic Python rules checked against official scheme criteria.', hi: 'नहीं। AI केवल आपकी बात समझने में मदद करता है। पात्रता का फ़ैसला केवल सत्यापित नियमों (Python rules engine) से होता है।' },
+                  },
+                  {
+                    q: { en: 'Is my Aadhaar number or phone number saved?', hi: 'क्या मेरा आधार या फ़ोन नंबर सहेजा जाता है?' },
+                    a: { en: 'Never. Haq does not ask for Aadhaar numbers, names, or phone numbers. Sessions stay in memory only and disappear when you click Reset.', hi: 'कभी नहीं। हक़ न आधार नंबर, न नाम, न फ़ोन नंबर माँगता है। सत्र केवल मेमोरी में रहता है और रीसेट दबाने पर मिट जाता है।' },
+                  },
+                  {
+                    q: { en: 'Can I check benefits for my parents or sister too?', hi: 'क्या मैं अपने माता-पिता या बहन के लिए भी जाँच कर सकता हूँ?' },
+                    a: { en: 'Yes! Mention them in voice/text (e.g. "My sister is in college" or "My father is 65") or open the Household tab. Shared family income inherits automatically.', hi: 'हाँ! बस बोलें या लिखें (जैसे "मेरी बहन कॉलेज में है" या "मेरे पिता 65 साल के हैं") या परिवार टैब खोलें। परिवार की आय अपने आप जुड़ जाती है।' },
+                  },
+                  {
+                    q: { en: 'Is Haq an official government portal?', hi: 'क्या हक़ आधिकारिक सरकारी पोर्टल है?' },
+                    a: { en: 'No. Haq gives verified rule-based guidance and document checklists. Final eligibility and applications always happen on official portals (e-Shram, Jan Suraksha, NSP) or at a CSC.', hi: 'नहीं। हक़ नियमों पर आधारित मार्गदर्शन और कागज़ों की सूची देता है। अंतिम आवेदन और फ़ैसला हमेशा आधिकारिक पोर्टल या CSC पर ही होता है।' },
+                  },
+                ].map((item, idx) => (
+                  <div className="faq-acc-item" key={idx}>
+                    <button className="faq-acc-btn" onClick={() => setOpenFaqAcc(openFaqAcc === idx ? -1 : idx)}>
+                      <span>{item.q[lang]}</span>
+                      {openFaqAcc === idx ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    </button>
+                    {openFaqAcc === idx && <div className="faq-acc-body">{item.a[lang]}</div>}
+                  </div>
+                ))}
+              </section>
+
+              {/* Floating Jump-to-Benefits CTA */}
+              {counts.eligible > 0 && (
+                <button className="floating-cta no-print" onClick={() => changeView('results')}>
+                  <Sparkles size={16} />
+                  <span>{lang === 'hi' ? `${counts.eligible} पात्र योजनाएं देखें` : `View ${counts.eligible} eligible scheme${counts.eligible === 1 ? '' : 's'}`}</span>
+                  <ArrowRight size={16} />
+                </button>
+              )}
             </div>
           </>
         )}
@@ -1403,6 +1534,55 @@ function App() {
                 <button className="secondary-btn" onClick={() => setWhatIfPreview(null)}>{t.exitPreview}</button>
               </div>
             )}
+
+            {/* Unified Master Document Vault across ALL eligible schemes */}
+            {(() => {
+              const elig = activeResults.filter((r) => r.status === 'eligible');
+              if (!elig.length) return null;
+              const docMap = new Map();
+              for (const s of elig) {
+                for (const d of s.document_status || []) {
+                  if (!docMap.has(d.id)) docMap.set(d.id, { id: d.id, status: d.status, count: 0 });
+                  docMap.get(d.id).count += 1;
+                }
+              }
+              const list = [...docMap.values()].sort((a, b) => b.count - a.count);
+              const ready = list.filter((d) => d.status === 'have').length;
+              return (
+                <div className="vault-card no-print">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <div>
+                      <span className="eyebrow">{lang === 'hi' ? 'मास्टर कागज़ सूची' : 'UNIFIED DOCUMENT VAULT'}</span>
+                      <strong style={{ display: 'block', fontSize: 16, marginTop: 2 }}>
+                        {lang === 'hi'
+                          ? `इन ${list.length} कागज़ों को एक बार CSC ले जाएं — सभी ${elig.length} पात्र योजनाएं हो जाएंगी।`
+                          : `Carry these ${list.length} documents once to cover all ${elig.length} eligible scheme${elig.length === 1 ? '' : 's'}.`}
+                      </strong>
+                    </div>
+                    <span className="badge badge-eligible">{ready} / {list.length} {lang === 'hi' ? 'तैयार' : 'ready'}</span>
+                  </div>
+                  <div className="vault-grid">
+                    {list.map((doc) => {
+                      const dm = DOCUMENT_META[doc.id] || { icon: '📄', label: { en: doc.id, hi: doc.id }, obtain: { en: 'CSC', hi: 'CSC' } };
+                      return (
+                        <button
+                          key={doc.id}
+                          className={`doc-item ${doc.status === 'have' ? 'have' : ''}`}
+                          style={{ marginBottom: 0 }}
+                          onClick={() => handleToggleDocument(doc.id, doc.status)}
+                        >
+                          <span style={{ fontSize: 19 }}>{doc.status === 'have' ? '✅' : dm.icon}</span>
+                          <div>
+                            <strong>{dm.label[lang]}</strong>
+                            <span>{lang === 'hi' ? `${doc.count} योजनाओं में उपयोगी` : `Used by ${doc.count} scheme${doc.count === 1 ? '' : 's'}`}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {activeActions.unlock_suggestions?.[0] && (
               <div className="unlock-banner">
