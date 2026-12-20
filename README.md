@@ -230,7 +230,7 @@ haq/
 │   │   ├── governance.py   # Freshness guard, Rule Studio validation & review queue
 │   │   ├── session.py      # In-memory multi-member session store
 │   │   └── speech.py       # Optional local faster-whisper STT wrapper
-│   ├── rules/              # 5 scheme JSON files (eshram, pm_sym, apy, pmsby, scholarship_demo)
+│   ├── rules/              # 5 scheme JSON files (eshram, pm_sym, apy, pmsby, pm_yasasvi)
 │   ├── templates/          # EN & Devanagari HI prompt/confirmation templates
 │   ├── tests/              # 114 pytest unit, regression & persona tests
 │   ├── facts.json          # Validated fact schema registry
@@ -245,6 +245,9 @@ haq/
 │       └── styles.css      # Responsive civic-tech design system + print stylesheet
 └── docs/
     ├── screenshots/        # Banner & 7 live app screenshots
+    ├── roadmap-pilot.md    # Full Phase 0–9 pilot checklist
+    ├── privacy.md          # Plain-language EN/HI privacy note
+    ├── rule-review-template.md # Second-person rule audit template
     ├── sources.md          # Official scheme sources & verification notes
     ├── demo-checklist.md   # 3-minute stage walkthrough checklist
     ├── kannada-gate.md     # Quality gate notes for Kannada rollout

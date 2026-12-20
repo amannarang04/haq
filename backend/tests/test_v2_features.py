@@ -201,3 +201,20 @@ def test_hindi_household_suggestion_uses_hindi_relation_word():
     r_yes = client.post(f'/session/{sid}/text', json={'text': 'हाँ', 'language': 'hi'}).json()
     assert r_yes['type'] == 'member_added'
     assert r_yes['pending_facts']['age'] == 65
+
+def test_optional_sqlite_session_persistence_and_ttl(tmp_path, monkeypatch):
+    from app.session import SessionStore
+    db = tmp_path / 'sessions.sqlite'
+    monkeypatch.setenv('HAQ_SESSION_DB', str(db))
+    monkeypatch.setenv('HAQ_SESSION_TTL_SECONDS', '300')
+    s1 = SessionStore()
+    created = s1.create()
+    created.members['m1'].confirmed['age'] = 29
+    s1.persist(created)
+
+    # Simulate a backend restart with a fresh SessionStore reading the same DB
+    s2 = SessionStore()
+    loaded = s2.get(created.session_id)
+    assert loaded.members['m1'].confirmed['age'] == 29
+    s2.reset(created.session_id)
+    assert s2._load(created.session_id) is None

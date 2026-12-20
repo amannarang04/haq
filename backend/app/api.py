@@ -182,6 +182,7 @@ def _results_for_session(session) -> list[dict]:
     ]
 
 def _session_payload(session, member: Member, lang: str = 'en') -> dict:
+    store.persist(session)
     schemes = load_schemes()
     nxt = _next_prompt(member, schemes, lang) if not member.pending else {
         'next_fact': next(iter(member.pending)),
@@ -574,6 +575,7 @@ def document_update(session_id: str, request: DocumentRequest):
     else:
         documents.discard(request.document_id)
     member.confirmed['documents_have'] = sorted(documents)
+    store.persist(session)
     return {'documents_have': member.confirmed['documents_have'], 'results': _results_for_session(session)}
 
 @app.get('/session/{session_id}/actions')
