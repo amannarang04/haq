@@ -11,16 +11,6 @@ const schemeCatalog = {
   scholarship: { kind:'benefit', icon:'🎓', color:'violet', copy:'Central eligibility criteria are sourced; Karnataka application procedure still needs state review.', where:'College scholarship office / NSP' }
 };
 
-const demoMessages = [
-  { from:'haq', text:'Namaste. I’m Haq. I can help you check government schemes using only the facts you choose to share. Nothing is sent anywhere unless you tap Share.', time:'10:42' },
-  { from:'user', text:'Main construction ka kaam karta hoon. Meri age chaubees saal hai.', time:'10:43' },
-  { from:'haq', text:'You said you are 24 years old and work in construction. Is that correct?', time:'10:43', confirm:true },
-  { from:'user', text:'Haan, bilkul.', time:'10:43' },
-  { from:'haq', text:'What is your monthly income? You can say it in rupees, for example “dedh lakh yearly” or “chaudah hazaar monthly”.', time:'10:44' },
-  { from:'user', text:'Meri mahine ki kamai chaudah hazaar hai.', time:'10:44' },
-  { from:'haq', text:'You said ₹14,000 per month. Is that correct?', time:'10:44', confirm:true }
-];
-
 function Badge({children, tone='neutral'}) { return <span className={`badge badge-${tone}`}>{children}</span> }
 function IconButton({children, label, onClick, primary=false}) { return <button className={`icon-button ${primary?'icon-primary':''}`} aria-label={label} title={label} onClick={onClick}>{children}</button> }
 
@@ -29,12 +19,11 @@ function App(){
   const [lang, setLang] = useState('EN');
   const [listening, setListening] = useState(false);
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState(demoMessages);
+  const [messages, setMessages] = useState([]);
   const [showShare, setShowShare] = useState(false);
-  const [member, setMember] = useState('Ramesh · self');
   const [expanded, setExpanded] = useState('pm-sym');
   const [activeCard, setActiveCard] = useState('all');
-  const [profile, setProfile] = useState({ age:24, monthly_income:14000, annual_family_income:252000, is_unorganised_worker:true, category:'OBC', is_epf_esic_member:false, is_nps_member:false, is_income_tax_payer:false });
+  const [profile, setProfile] = useState({});
   const [results, setResults] = useState([]);
   const [apiState, setApiState] = useState('loading');
   const [sessionId, setSessionId] = useState(null);
@@ -45,7 +34,7 @@ function App(){
   useEffect(() => {
     fetch(`${API_URL}/session`, { method:'POST' })
       .then(response => response.json())
-      .then(payload => { setSessionId(payload.session_id); return fetch(`${API_URL}/session/${payload.session_id}/actions`); })
+      .then(payload => { setSessionId(payload.session_id); setMessages([{from:'haq', text:'Namaste. I’m Haq. Tell me what you need help with, and I’ll ask only the questions needed for your session.', time:'now'}]); return fetch(`${API_URL}/session/${payload.session_id}/actions`); })
       .then(response => response.json())
       .then(payload => setActions(payload))
       .catch(() => setSessionId(null));
@@ -62,6 +51,8 @@ function App(){
   }, [profile]);
 
   const filtered = useMemo(() => activeCard === 'all' ? results : results.filter(s=>s.status===activeCard), [activeCard, results]);
+  const eligibleCount = results.filter(result => result.status === 'eligible').length;
+  const nearMissCount = results.filter(result => result.status === 'near_miss').length;
   const applySessionResults = payload => {
     const memberResults = payload?.results?.[0]?.results || [];
     if (memberResults.length) setResults(memberResults.map(result => ({ ...result, ...(schemeCatalog[result.scheme_id] || {}) })));
@@ -127,14 +118,14 @@ function App(){
         <button className={active==='household'?'nav-item active':'nav-item'} onClick={()=>setActive('household')}><Waypoints size={18}/> Household</button>
         <button className={active==='sources'?'nav-item active':'nav-item'} onClick={()=>setActive('sources')}><BookOpen size={18}/> Sources & rules</button>
       </nav>
-      <div className="sidebar-bottom"><div className="helper-card"><div className="helper-icon"><ShieldCheck size={18}/></div><div><strong>Guidance, not a decision</strong><p>Always verify with the official authority.</p></div></div><div className="profile-row"><div className="avatar">RK</div><div><strong>Demo session</strong><span>Helper mode</span></div><ChevronDown size={16}/></div></div>
+      <div className="sidebar-bottom"><div className="helper-card"><div className="helper-icon"><ShieldCheck size={18}/></div><div><strong>Guidance, not a decision</strong><p>Always verify with the official authority.</p></div></div><div className="profile-row"><div className="avatar">HQ</div><div><strong>Current session</strong><span>Helper mode</span></div><ChevronDown size={16}/></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="crumb"><span>Haq workspace</span><ArrowRight size={14}/><strong>Ramesh’s session</strong></div><div className="top-actions"><Badge tone="success"><span className="live-dot"/> Demo mode</Badge><button className="lang-switch" onClick={()=>setLang(lang==='EN'?'हिं':'EN')}><Languages size={16}/>{lang}</button><IconButton label="Help"><CircleHelp size={18}/></IconButton></div></header>
+      <header className="topbar"><div className="crumb"><span>Haq workspace</span><ArrowRight size={14}/><strong>New session</strong></div><div className="top-actions"><Badge tone="success"><span className="live-dot"/> Local session</Badge><button className="lang-switch" onClick={()=>setLang(lang==='EN'?'हिं':'EN')}><Languages size={16}/>{lang}</button><IconButton label="Help"><CircleHelp size={18}/></IconButton></div></header>
       <div className="content">
         <section className="hero"><div><div className="eyebrow"><Sparkles size={15}/> VERIFIED BENEFITS NAVIGATOR</div><h1>Make every entitlement<br/><em>easier to reach.</em></h1><p className="hero-copy">A calm, voice-first way to discover what you may qualify for — with every answer tied to a rule you can inspect.</p><div className="hero-actions"><button className="primary-cta" onClick={()=>setActive('conversation')}><Mic size={18}/> Continue with voice <ArrowRight size={17}/></button><button className="secondary-cta" onClick={share}><Download size={17}/> Export summary</button></div></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-orb"><div className="orb-glow"/><Mic size={34}/></div><div className="float-tag tag-top"><BadgeCheck size={14}/> Rule verified</div><div className="float-tag tag-bottom"><Volume2 size={14}/> Hindi ready</div></div></section>
-        <section className="stat-strip"><div><span className="stat-label">SESSION PROGRESS</span><strong>6 <small>of 8 questions</small></strong></div><div className="progress-wrap"><div className="progress"><span style={{width:'74%'}}/></div><span>74%</span></div><div className="stat-divider"/><div><span className="stat-label">POSSIBLE MATCHES</span><strong>2 <small>for Ramesh</small></strong></div><div className="stat-divider"/><div><span className="stat-label">HOUSEHOLD</span><strong>1 <small>member scanned</small></strong></div></section>
-        <div className="fact-testbar"><div><span className="section-kicker">SESSION FACTS</span><strong>Change a fact to re-run the rules</strong></div><label>Age<select value={profile.age} onChange={e=>setProfile({...profile, age:Number(e.target.value)})}><option value="24">24 years</option><option value="17">17 years</option><option value="41">41 years</option></select></label><label>Monthly income<select value={profile.monthly_income} onChange={e=>setProfile({...profile, monthly_income:Number(e.target.value)})}><option value="14000">₹14,000</option><option value="15000">₹15,000</option><option value="16000">₹16,000</option></select></label><span className={`engine-state ${apiState}`}><span/> {apiState==='ready'?'Rules engine live':apiState==='loading'?'Re-evaluating…':'API unavailable'}</span></div>
+        <section className="stat-strip"><div><span className="stat-label">SESSION PROGRESS</span><strong>{messages.length ? '1' : '0'} <small>conversation started</small></strong></div><div className="progress-wrap"><div className="progress"><span style={{width:messages.length ? '12%' : '0%'}}/></div><span>{messages.length ? '12%' : '0%'}</span></div><div className="stat-divider"/><div><span className="stat-label">ELIGIBILITY RESULTS</span><strong>{eligibleCount} <small>{nearMissCount ? `${nearMissCount} near-miss` : 'eligible so far'}</small></strong></div><div className="stat-divider"/><div><span className="stat-label">HOUSEHOLD</span><strong>1 <small>active member</small></strong></div></section>
+        <div className="fact-testbar"><div><span className="section-kicker">SESSION FACTS</span><strong>Use quick entry or speak your answers</strong></div><label>Age<select value={profile.age || ''} onChange={e=>setProfile({...profile, age:e.target.value ? Number(e.target.value) : undefined})}><option value="">Not provided</option><option value="24">24 years</option><option value="17">17 years</option><option value="41">41 years</option></select></label><label>Monthly income<select value={profile.monthly_income || ''} onChange={e=>setProfile({...profile, monthly_income:e.target.value ? Number(e.target.value) : undefined})}><option value="">Not provided</option><option value="14000">₹14,000</option><option value="15000">₹15,000</option><option value="16000">₹16,000</option></select></label><span className={`engine-state ${apiState}`}><span/> {apiState==='ready'?'Rules engine live':apiState==='loading'?'Re-evaluating…':'API unavailable'}</span></div>
         <section className="workspace-grid">
           <div className="left-column">
             <div className="section-heading"><div><span className="section-kicker">YOUR SESSION</span><h2>What Haq found</h2></div><div className="segmented"><button className={activeCard==='all'?'selected':''} onClick={()=>setActiveCard('all')}>All <b>3</b></button><button className={activeCard==='eligible'?'selected':''} onClick={()=>setActiveCard('eligible')}>Likely <b>2</b></button><button className={activeCard==='near_miss'?'selected':''} onClick={()=>setActiveCard('near_miss')}>Near-miss <b>1</b></button></div></div>
@@ -145,7 +136,7 @@ function App(){
         </section>
       </div>
     </main>
-    {showShare && <div className="modal-backdrop" onClick={()=>setShowShare(false)}><div className="share-modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setShowShare(false)}><X size={18}/></button><div className="modal-icon"><ClipboardList size={22}/></div><span className="section-kicker">READY TO TAKE WITH YOU</span><h2>Your Haq summary</h2><p>Copy this summary or download it. Nothing is shared until you choose an action.</p><div className="summary-box"><strong>Ramesh · Karnataka</strong><span>2 likely matches · 1 near-miss</span><span>Next: Aadhaar-linked mobile, CSC visit, income certificate</span></div>{handoff && <div className="qr-box"><QRCodeCanvas value={handoff.qr_text} size={150} includeMargin/><span>Temporary handoff · expires in 30 minutes</span></div>}<div className="modal-actions"><button className="secondary-cta" onClick={()=>navigator.clipboard?.writeText('Haq summary: 2 likely matches, 1 near-miss. Next: prepare Aadhaar-linked mobile, visit a CSC, ask college for income certificate.')}>Copy text</button><button className="secondary-cta" onClick={createHandoff}><ShieldCheck size={17}/> Create QR handoff</button><button className="primary-cta" onClick={()=>window.print()}><Download size={17}/> Download</button></div><small><LockKeyhole size={12}/> User-initiated sharing only · QR contains coarse confirmed facts only</small></div></div>}
+    {showShare && <div className="modal-backdrop" onClick={()=>setShowShare(false)}><div className="share-modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setShowShare(false)}><X size={18}/></button><div className="modal-icon"><ClipboardList size={22}/></div><span className="section-kicker">READY TO TAKE WITH YOU</span><h2>Your Haq summary</h2><p>Copy this summary or download it. Nothing is shared until you choose an action.</p><div className="summary-box"><strong>Current Haq session</strong><span>{eligibleCount} eligible result{eligibleCount===1?'':'s'} · {nearMissCount} near-miss</span><span>Next steps and documents are based on the facts confirmed in this session.</span></div>{handoff && <div className="qr-box"><QRCodeCanvas value={handoff.qr_text} size={150} includeMargin/><span>Temporary handoff · expires in 30 minutes</span></div>}<div className="modal-actions"><button className="secondary-cta" onClick={()=>navigator.clipboard?.writeText(`Haq summary: ${eligibleCount} eligible result(s), ${nearMissCount} near-miss. Next steps are based on confirmed session facts.`)}>Copy text</button><button className="secondary-cta" onClick={createHandoff}><ShieldCheck size={17}/> Create QR handoff</button><button className="primary-cta" onClick={()=>window.print()}><Download size={17}/> Download</button></div><small><LockKeyhole size={12}/> User-initiated sharing only · QR contains coarse confirmed facts only</small></div></div>}
   </div>
 }
 
