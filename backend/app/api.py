@@ -116,13 +116,22 @@ def _active_member(session, member_id: str | None = None) -> Member:
         session.active_member_id = member_id
     return session.members[session.active_member_id]
 
-def _confirmation_text(fact: str, value, lang: str = 'en') -> str:
-    tpl = load_templates(lang)
+def _confirmation_text(fact: str, value, lang: str = 'en', relation: str = 'self') -> str:
+    code = 'hi' if lang == 'hi' else 'en'
     formatted = f'{value:,}' if isinstance(value, int) and 'income' in fact else str(value)
+    if relation and relation != 'self':
+        confirm_map = THIRD_PERSON_QUESTIONS[code]['confirm']
+        if fact in confirm_map:
+            return confirm_map[fact].format(
+                value=formatted,
+                rel=relation,
+                rel_poss=RELATION_POSS_HI.get(relation, f'आपके {relation}'),
+            )
+    tpl = load_templates(code)
     confirm_map = tpl.get('confirm', {})
     if fact in confirm_map:
         return confirm_map[fact].format(value=formatted)
-    if lang == 'hi':
+    if code == 'hi':
         return f'आपने {fact} = {formatted} बताया। क्या यह सही है?'
     return f'You said {fact} is {formatted}. Is that correct?'
 
@@ -151,8 +160,8 @@ def _next_prompt(member: Member, schemes: list[dict], lang: str = 'en') -> dict:
         member.asked.append(fact)
     return {
         'next_fact': fact,
-        'next_question': tpl.get(fact, tpl.get('occupation')),
-        'next_question_simple': tpl.get('simple', {}).get(fact, tpl.get(fact)),
+        'next_question': _question_for_member(fact, member.relation, lang, simple=False),
+        'next_question_simple': _question_for_member(fact, member.relation, lang, simple=True),
         'question_count': len(member.asked),
         'complete': False,
     }
@@ -282,6 +291,97 @@ RELATION_HI = {
     'spouse': 'जीवनसाथी',
 }
 
+RELATION_POSS_HI = {
+    'father': 'आपके पिता',
+    'mother': 'आपकी माँ',
+    'sister': 'आपकी बहन',
+    'brother': 'आपके भाई',
+    'daughter': 'आपकी बेटी',
+    'son': 'आपके बेटे',
+    'spouse': 'आपके जीवनसाथी',
+}
+
+THIRD_PERSON_QUESTIONS = {
+    'en': {
+        'age': 'How old is your {rel}? Please tell me their completed age in years.',
+        'monthly_income': "What is your {rel}'s monthly income in rupees?",
+        'annual_family_income': "What is your household's annual income in rupees?",
+        'category': 'Which category does your {rel} belong to: SC, ST, OBC, EBC, DNT or General?',
+        'is_student': 'Is your {rel} currently studying in college or a post-matric course?',
+        'is_unorganised_worker': 'Does your {rel} work in an unorganised job like construction, delivery, driving, domestic work, or daily wages?',
+        'occupation': 'What kind of work does your {rel} do?',
+        'is_epf_esic_member': 'Is your {rel} currently covered under EPFO (PF) or ESIC?',
+        'is_nps_member': 'Does your {rel} have a National Pension System (NPS) account?',
+        'is_income_tax_payer': 'Does your {rel} pay income tax?',
+        'has_bank_account': 'Does your {rel} have a savings bank account or post office savings account?',
+        'confirm': {
+            'age': "You said your {rel}'s age is {value} years. Is that correct?",
+            'monthly_income': "You said your {rel}'s monthly income is ₹{value}. Is that correct?",
+            'annual_family_income': "You said your household's annual income is ₹{value}. Is that correct?",
+            'category': "You said your {rel}'s category is {value}. Is that correct?",
+        },
+        'simple': {
+            'age': "Your {rel}'s age in years?",
+            'monthly_income': "Your {rel}'s monthly earning?",
+            'annual_family_income': 'Yearly family earning?',
+            'category': "Your {rel}'s category?",
+            'is_student': 'Is your {rel} in college?',
+            'is_unorganised_worker': 'Unorganised or daily wage work for your {rel}?',
+            'is_epf_esic_member': 'Does your {rel} have PF or ESIC?',
+            'is_nps_member': 'Does your {rel} have NPS?',
+            'is_income_tax_payer': 'Does your {rel} pay income tax?',
+            'has_bank_account': 'Does your {rel} have a bank account?',
+        },
+    },
+    'hi': {
+        'age': '{rel_poss} की पूरी उम्र कितनी है? कृपया साल में बताएं।',
+        'monthly_income': '{rel_poss} की महीने की कमाई कितनी है? जैसे: चौदह हज़ार रुपये।',
+        'annual_family_income': 'आपके परिवार की सालाना आय कितनी है? जैसे: दो लाख रुपये।',
+        'category': '{rel_poss} किस वर्ग में आते हैं: SC, ST, OBC, EBC, DNT या General?',
+        'is_student': 'क्या {rel_poss} अभी कॉलेज या किसी पोस्ट-मैट्रिक कोर्स में पढ़ रहे हैं?',
+        'is_unorganised_worker': 'क्या {rel_poss} निर्माण, डिलीवरी, ड्राइविंग, घरेलू काम या दिहाड़ी जैसा असंगठित काम करते हैं?',
+        'occupation': '{rel_poss} किस तरह का काम करते हैं?',
+        'is_epf_esic_member': 'क्या {rel_poss} का EPFO (पीएफ) या ESIC खाता है?',
+        'is_nps_member': 'क्या {rel_poss} का राष्ट्रीय पेंशन प्रणाली (NPS) खाता है?',
+        'is_income_tax_payer': 'क्या {rel_poss} आयकर (इनकम टैक्स) भरते हैं?',
+        'has_bank_account': 'क्या {rel_poss} के पास बचत बैंक खाता या डाकघर खाता है?',
+        'confirm': {
+            'age': 'आपने {rel_poss} की उम्र {value} साल बताई। क्या यह सही है?',
+            'monthly_income': 'आपने {rel_poss} की महीने की कमाई ₹{value} बताई। क्या यह सही है?',
+            'annual_family_income': 'आपने परिवार की सालाना आय ₹{value} बताई। क्या यह सही है?',
+            'category': 'आपने {rel_poss} का वर्ग {value} बताया। क्या यह सही है?',
+        },
+        'simple': {
+            'age': '{rel_poss} की उम्र?',
+            'monthly_income': '{rel_poss} की महीने की कमाई?',
+            'annual_family_income': 'परिवार की सालाना आय?',
+            'category': '{rel_poss} का वर्ग?',
+            'is_student': 'क्या {rel_poss} कॉलेज में हैं?',
+            'is_unorganised_worker': 'क्या {rel_poss} असंगठित काम करते हैं?',
+            'is_epf_esic_member': 'क्या {rel_poss} के पास पीएफ/ESIC है?',
+            'is_nps_member': 'क्या {rel_poss} का NPS है?',
+            'is_income_tax_payer': 'क्या {rel_poss} टैक्स भरते हैं?',
+            'has_bank_account': 'क्या {rel_poss} का बैंक खाता है?',
+        },
+    },
+}
+
+def _question_for_member(fact: str, relation: str, lang: str = 'en', simple: bool = False) -> str:
+    code = 'hi' if lang == 'hi' else 'en'
+    if relation and relation != 'self':
+        bank = THIRD_PERSON_QUESTIONS[code]
+        pool = bank['simple'] if simple else bank
+        template = pool.get(fact)
+        if template:
+            return template.format(
+                rel=relation,
+                rel_poss=RELATION_POSS_HI.get(relation, f'आपके {relation}'),
+            )
+    tpl = load_templates(code)
+    if simple:
+        return tpl.get('simple', {}).get(fact, tpl.get(fact, tpl.get('occupation', '')))
+    return tpl.get(fact, tpl.get('occupation', ''))
+
 def _create_household_member(session, relation: str, prefill: dict | None, lang: str = 'en') -> dict:
     member_id = f'm{len(session.members) + 1}'
     inherited = {}
@@ -317,7 +417,7 @@ def session_text(session_id: str, request: TextRequest):
     if not member.pending and not session.pending_household:
         tpl = load_templates(lang)
         q_fact = member.current_fact or next_fact(all_schemes, member.confirmed, [], member.declined)
-        q_text = tpl.get(q_fact, tpl.get('complete', '')) if q_fact else tpl.get('complete', '')
+        q_text = _question_for_member(q_fact, member.relation, lang, simple=False) if q_fact else tpl.get('complete', '')
         greeting_words = ('hi', 'hii', 'hiii', 'helo', 'hello', 'helloo', 'hey', 'heyy', 'namaste', 'namaskar', 'pranam', 'salaam', 'salam', 'good morning', 'good afternoon', 'good evening', 'नमस्ते', 'नमस्कार', 'हैलो', 'हेलो', 'हाय', 'प्रणाम', 'सलाम')
         thanks_words = ('thanks', 'thank you', 'thx', 'ty', 'shukriya', 'dhanyawad', 'dhanyavaad', 'धन्यवाद', 'शुक्रिया', 'थैंक्यू')
         help_words = ('help', 'madad', 'start', 'begin', 'what can you do', 'menu', 'मदद', 'सहायता', 'शुरू')
@@ -383,8 +483,8 @@ def session_text(session_id: str, request: TextRequest):
             'fact': fact,
             'spoken_text': explanation,
             'next_fact': fact,
-            'next_question': tpl.get(fact, tpl.get('occupation')),
-            'next_question_simple': tpl.get('simple', {}).get(fact),
+            'next_question': _question_for_member(fact, member.relation, lang, simple=False),
+            'next_question_simple': _question_for_member(fact, member.relation, lang, simple=True),
             'confirmed_facts': member.confirmed,
             'pending_facts': member.pending,
             'results': _results_for_session(session),
@@ -411,7 +511,7 @@ def session_text(session_id: str, request: TextRequest):
                     'type': 'confirmation_required',
                     'fact': next_critical,
                     'value': member.pending[next_critical],
-                    'spoken_text': _confirmation_text(next_critical, member.pending[next_critical], lang),
+                    'spoken_text': _confirmation_text(next_critical, member.pending[next_critical], lang, member.relation),
                     'confirmed_facts': member.confirmed,
                     'pending_facts': member.pending,
                     'results': _results_for_session(session),
@@ -495,7 +595,7 @@ def session_text(session_id: str, request: TextRequest):
             'type': 'confirmation_required',
             'fact': first_critical,
             'value': member.pending[first_critical],
-            'spoken_text': _confirmation_text(first_critical, member.pending[first_critical], lang),
+            'spoken_text': _confirmation_text(first_critical, member.pending[first_critical], lang, member.relation),
             'confirmed_facts': member.confirmed,
             'pending_facts': member.pending,
             'results': _results_for_session(session),
@@ -556,7 +656,7 @@ def confirm_fact(session_id: str, request: ConfirmRequest):
             'type': 'confirmation_required',
             'fact': next_critical,
             'value': member.pending[next_critical],
-            'spoken_text': _confirmation_text(next_critical, member.pending[next_critical], lang),
+            'spoken_text': _confirmation_text(next_critical, member.pending[next_critical], lang, member.relation),
             'confirmed_facts': member.confirmed,
             'pending_facts': member.pending,
             'results': _results_for_session(session),

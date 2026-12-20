@@ -200,6 +200,7 @@ function App() {
       }
       try {
         window.speechSynthesis.cancel();
+        window.speechSynthesis.resume(); // Fix Chrome silent-pause bug mid-session
         const utterance = new SpeechSynthesisUtterance(text);
         const preferred = pickBestVoice(lang);
         if (preferred) utterance.voice = preferred;
@@ -222,7 +223,7 @@ function App() {
     [lang]
   );
 
-  // Neural Indian TTS (edge-tts via /tts) with token-guarded cancellation + browser speech fallback
+  // Neural Indian TTS (edge-tts via /tts) with 2.5s timeout + token-guarded cancel + browser fallback
   const speak = useCallback(
     async (text, rateOverride, force = false) => {
       if (!text) return;
@@ -234,13 +235,17 @@ function App() {
         audioRef.current = null;
       }
       window.speechSynthesis?.cancel?.();
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 2800);
       try {
         const res = await fetch(`${API_URL}/tts`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: text.slice(0, 500), language: lang, rate: rateVal }),
+          signal: controller.signal,
         });
-        if (token !== speakTokenRef.current) return; // Cancelled while loading!
+        window.clearTimeout(timer);
+        if (token !== speakTokenRef.current) return;
         const contentType = res.headers.get('content-type') || '';
         if (res.ok && contentType.includes('audio')) {
           const blob = await res.blob();
@@ -265,7 +270,8 @@ function App() {
           return;
         }
       } catch {
-        // Offline or neural TTS unavailable — fall back cleanly
+        window.clearTimeout(timer);
+        // Timeout, offline, or autoplay rejection — fall back cleanly without disabling autoSpeak
       }
       browserSpeakFallback(text, rateVal, token);
     },
@@ -477,7 +483,9 @@ function App() {
           const fLabel = FACT_LABELS[pf]?.[lang] || pf;
           const vLabel = typeof pv === 'number' && pf.includes('income') ? `₹${pv.toLocaleString()}` : String(pv);
           const confirmMsg =
-            lang === 'hi' ? `आपने ${fLabel} ${vLabel} बताया। क्या यह सही है?` : `You said ${fLabel} is ${vLabel}. Is that correct?`;
+            lang === 'hi'
+              ? `आपने ${relName} के लिए ${fLabel} ${vLabel} बताया। क्या यह सही है?`
+              : `You said your ${payload.added_relation}'s ${fLabel.toLowerCase()} is ${vLabel}. Is that correct?`;
           setPendingConfirmation({ fact: pf, value: pv, spoken_text: confirmMsg });
           setMessages((prev) => [...prev, { from: 'haq', text: confirmMsg }]);
           speak(confirmMsg);

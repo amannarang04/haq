@@ -249,3 +249,19 @@ def test_greetings_and_typos_get_warm_reply_with_question():
     r_hi = client.post(f'/session/{sid}/text', json={'text': 'नमस्ते', 'language': 'hi'}).json()
     assert r_hi['type'] == 'greeting_reply'
     assert 'नमस्ते' in r_hi['spoken_text']
+
+def test_household_member_questions_and_confirmations_use_relation():
+    s = new_session()
+    sid = s['session_id']
+    m_en = client.post(f'/session/{sid}/member', json={'relation': 'father', 'language': 'en'}).json()
+    assert 'father' in m_en['next_question'].lower()
+    assert 'how old are you' not in m_en['next_question'].lower()
+
+    c_en = client.post(f'/session/{sid}/text', json={'text': '65 years old', 'language': 'en'}).json()
+    assert c_en['type'] == 'confirmation_required'
+    assert 'father' in c_en['spoken_text'].lower()
+
+    m_hi = client.post(f'/session/{sid}/member', json={'relation': 'brother', 'language': 'hi'}).json()
+    assert 'भाई' in m_hi['next_question']
+    c_hi = client.post(f'/session/{sid}/text', json={'text': '22 साल', 'language': 'hi'}).json()
+    assert 'भाई' in c_hi['spoken_text']
