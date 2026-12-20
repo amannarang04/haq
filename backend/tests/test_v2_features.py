@@ -218,3 +218,12 @@ def test_optional_sqlite_session_persistence_and_ttl(tmp_path, monkeypatch):
     assert loaded.members['m1'].confirmed['age'] == 29
     s2.reset(created.session_id)
     assert s2._load(created.session_id) is None
+
+def test_tts_rate_and_endpoint_contract():
+    from app.tts import _rate_str
+    assert _rate_str(0.75) == '-25%'
+    assert _rate_str(1.0) == '+0%'
+    assert _rate_str(2.0) == '+40%'
+    res = client.post('/tts', json={'text': 'Hello', 'language': 'en', 'rate': 0.9})
+    assert res.status_code == 200
+    assert res.headers.get('content-type', '').startswith(('audio/mpeg', 'application/json'))

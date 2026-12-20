@@ -111,10 +111,31 @@ function App() {
   const [studioResult, setStudioResult] = useState(null);
 
   const recognitionRef = useRef(null);
+  const audioRef = useRef(null);
   const transcriptBoxRef = useRef(null);
   const assistantSectionRef = useRef(null);
   const directoryRef = useRef(null);
   const finalTranscriptRef = useRef('');
+
+  // Anonymous local claim tracker (stored strictly in browser localStorage — zero PII!)
+  const [claimStatus, setClaimStatus] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('haq_claim_tracker') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const updateClaimStatus = useCallback((schemeId, value) => {
+    setClaimStatus((prev) => {
+      const next = { ...prev, [schemeId]: value };
+      try {
+        localStorage.setItem('haq_claim_tracker', JSON.stringify(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  }, []);
 
   const t = UI[lang];
 
@@ -157,22 +178,28 @@ function App() {
 
   const stopAllSpeech = useCallback(() => {
     recognitionRef.current?.stop?.();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
     window.speechSynthesis?.cancel?.();
     setInterimTranscript('');
     setVoiceState('idle');
   }, []);
 
-  const speak = useCallback(
-    (text, rateOverride, force = false) => {
-      if (!text || !window.speechSynthesis) return;
-      if (!force && !autoSpeak) return;
+  const browserSpeakFallback = useCallback(
+    (text, rateVal) => {
+      if (!window.speechSynthesis) {
+        setVoiceState('idle');
+        return;
+      }
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         const preferred = pickBestVoice(lang);
         if (preferred) utterance.voice = preferred;
         utterance.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
-        utterance.rate = rateOverride ?? speechRate;
+        utterance.rate = rateVal;
         utterance.onstart = () => setVoiceState('speaking');
         utterance.onend = () => setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
         utterance.onerror = () => setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
@@ -181,7 +208,52 @@ function App() {
         setVoiceState('idle');
       }
     },
-    [lang, speechRate, autoSpeak]
+    [lang]
+  );
+
+  // Neural Indian TTS (edge-tts via /tts) with seamless offline browser speech fallback
+  const speak = useCallback(
+    async (text, rateOverride, force = false) => {
+      if (!text) return;
+      if (!force && !autoSpeak) return;
+      const rateVal = rateOverride ?? speechRate;
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      window.speechSynthesis?.cancel?.();
+      try {
+        const res = await fetch(`${API_URL}/tts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text.slice(0, 500), language: lang, rate: rateVal }),
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('audio')) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          audio.onplay = () => setVoiceState('speaking');
+          audio.onended = () => {
+            URL.revokeObjectURL(url);
+            audioRef.current = null;
+            setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
+          };
+          audio.onerror = () => {
+            URL.revokeObjectURL(url);
+            audioRef.current = null;
+            browserSpeakFallback(text, rateVal);
+          };
+          await audio.play();
+          return;
+        }
+      } catch {
+        // Offline or neural TTS unavailable — fall back cleanly
+      }
+      browserSpeakFallback(text, rateVal);
+    },
+    [lang, speechRate, autoSpeak, browserSpeakFallback]
   );
 
   const applyPayload = useCallback((payload) => {
@@ -310,6 +382,45 @@ function App() {
     if (!text) return;
     setInput('');
     setInterimTranscript('');
+
+    // Eyes-free voice commands (Hindi + Hinglish + English)
+    const lower = text.toLowerCase();
+    const promptToSpeak = pendingConfirmation
+      ? pendingConfirmation.spoken_text
+      : simpleMode && nextQuestionSimple
+        ? nextQuestionSimple
+        : nextQuestion;
+    if (/^(repeat|again|dobara|phir se|say again)$/.test(lower) || text.includes('फिर से बोलो') || text.includes('दोबारा बोलो')) {
+      if (promptToSpeak) speak(promptToSpeak, speechRate, true);
+      setToast(lang === 'hi' ? 'सवाल फिर से पढ़ा जा रहा है।' : 'Repeating current prompt.');
+      return;
+    }
+    if (/^(slower|slow|dheere|dheere bolo)$/.test(lower) || text.includes('धीरे बोलो') || text.includes('धीरे')) {
+      setSpeechRate(0.75);
+      if (promptToSpeak) speak(promptToSpeak, 0.75, true);
+      setToast(lang === 'hi' ? 'धीमी आवाज़ में पढ़ा जा रहा है।' : 'Repeating slower (0.75×).');
+      return;
+    }
+    if (/^(simpler|simple|aasaan|asan)$/.test(lower) || text.includes('सरल भाषा') || text.includes('आसान')) {
+      setSimpleMode(true);
+      const simp = nextQuestionSimple || promptToSpeak;
+      if (simp) speak(simp, speechRate, true);
+      return;
+    }
+    if (/^(summary|my benefits|results|show results)$/.test(lower) || text.includes('सारांश') || text.includes('मेरे लाभ')) {
+      changeView('results');
+      speakBenefitsSummary();
+      return;
+    }
+    if (lower === 'hindi' || text === 'हिंदी' || text === 'हिन्दी') {
+      await switchLanguage('hi');
+      return;
+    }
+    if (lower === 'english' || text === 'अंग्रेज़ी' || text === 'अंग्रेजी') {
+      await switchLanguage('en');
+      return;
+    }
+
     setWhatIfPreview(null);
     setVoiceState('processing');
     setMessages((prev) => [...prev, { from: 'user', text }]);
@@ -862,7 +973,11 @@ function App() {
                   <div className="assistant-top">
                     <span className="eyebrow">
                       <span className={`status-dot ${apiOnline === 'online' ? '' : apiOnline === 'connecting' ? 'warn' : 'err'}`} />
-                      {apiOnline === 'online' ? t.engineLive : apiOnline === 'connecting' ? t.engineConnecting : t.engineOffline}
+                      {apiOnline === 'online'
+                        ? t.engineLive
+                        : apiOnline === 'connecting'
+                          ? lang === 'hi' ? 'सर्वर तैयार हो रहा है… (~30s पहली बार)' : 'Waking up rules server… (~30s cold start)'
+                          : t.engineOffline}
                     </span>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                       <span className="member-chip"><Users size={13} /> {relDisplay(activeMember?.relation || 'self')}</span>
@@ -956,6 +1071,16 @@ function App() {
                         {lang === 'hi' ? 'भेजें' : 'Done'}
                       </button>
                     )}
+                  </div>
+
+                  <div className="voice-cmd-hint">
+                    <span>{lang === 'hi' ? 'बोलकर नियंत्रित करें:' : 'Voice commands:'}</span>
+                    {(lang === 'hi'
+                      ? ['"फिर से बोलो"', '"धीरे बोलो"', '"सारांश"', '"English"']
+                      : ['"repeat"', '"slower"', '"summary"', '"हिंदी"']
+                    ).map((cmd) => (
+                      <span key={cmd} className="voice-cmd-pill">{cmd}</span>
+                    ))}
                   </div>
 
                   {/* Tap-to-answer icon chips */}
@@ -1256,6 +1381,22 @@ function App() {
 
                           <div>
                             <div className="col-title">{t.docChecklist}</div>
+                            {(() => {
+                              const docs = scheme.document_status || [];
+                              const readyCount = docs.filter((d) => d.status === 'have').length;
+                              const pct = docs.length ? Math.round((readyCount / docs.length) * 100) : 0;
+                              return (
+                                <div className="doc-readiness">
+                                  <div className="doc-readiness-row">
+                                    <span>{lang === 'hi' ? 'कागज़ तैयारी' : 'Document readiness'}</span>
+                                    <span>{readyCount} / {docs.length}</span>
+                                  </div>
+                                  <div className="progress-track" style={{ marginBottom: 0 }}>
+                                    <div className="progress-fill" style={{ width: `${pct}%` }} />
+                                  </div>
+                                </div>
+                              );
+                            })()}
                             {(scheme.document_status || []).map((doc) => {
                               const dm = DOCUMENT_META[doc.id] || { icon: '📄', label: { en: doc.id, hi: doc.id }, obtain: { en: 'CSC', hi: 'CSC' } };
                               return (
@@ -1274,6 +1415,24 @@ function App() {
                             })}
                             <div style={{ fontSize: 13, marginTop: 8, color: 'var(--ink-secondary)' }}>
                               <strong>{t.whereToGo}</strong> {meta.where[lang]}
+                            </div>
+                            <div className="claim-tracker no-print" title="Saved locally in your browser only">
+                              {[
+                                { id: 'todo', en: 'To apply', hi: 'आवेदन बाकी' },
+                                { id: 'applied', en: 'Applied', hi: 'आवेदन किया' },
+                                { id: 'received', en: 'Got it ✓', hi: 'लाभ मिला ✓' },
+                              ].map((st) => {
+                                const current = claimStatus[scheme.scheme_id] || 'todo';
+                                return (
+                                  <button
+                                    key={st.id}
+                                    className={`${current === st.id ? 'active' : ''} ${st.id === 'received' ? 'received' : ''}`}
+                                    onClick={() => updateClaimStatus(scheme.scheme_id, st.id)}
+                                  >
+                                    {st[lang]}
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
 

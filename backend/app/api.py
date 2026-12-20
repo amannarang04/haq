@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import quote
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from .actions import build_roadmap, unlock_suggestions
 from .engine import evaluate_scheme
@@ -22,6 +23,7 @@ from .parsers import parse_yes_no
 from .selector import next_fact, why_for_fact
 from .session import Member, store
 from .speech import speech_status, transcribe_bytes
+from .tts import VOICES as TTS_VOICES, synthesize_mp3, tts_available
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -46,6 +48,7 @@ class EvaluationRequest(BaseModel):
 class TTSRequest(BaseModel):
     text: str
     language: str = 'en'
+    rate: float = 0.92
 
 class TextRequest(BaseModel):
     text: str
@@ -208,20 +211,26 @@ def health():
 
 @app.get('/speech/status')
 def speech_health():
-    return speech_status()
+    status = speech_status()
+    status['neural_tts'] = tts_available()
+    status['tts_voices'] = TTS_VOICES
+    return status
 
 @app.post('/speech/transcribe')
 async def speech_transcribe(request: Request):
     return transcribe_bytes(await request.body(), request.headers.get('x-language'))
 
 @app.post('/tts')
-def tts(request: TTSRequest):
+async def tts(request: TTSRequest):
+    audio = await synthesize_mp3(request.text, request.language, request.rate)
+    if audio:
+        return Response(content=audio, media_type='audio/mpeg', headers={'X-TTS-Mode': 'edge_tts'})
     return {
         'ok': False,
         'mode': 'browser_speech_fallback',
         'text': request.text,
         'language': request.language,
-        'message': 'Use local Piper when installed; browser speech is the labelled fallback.',
+        'message': 'Neural TTS unavailable; browser speech is the labelled fallback.',
     }
 
 @app.get('/schemes')

@@ -1,0 +1,17 @@
+{
+  "name": "हक़ · Haq — Verified Benefits Navigator",
+  "short_name": "Haq",
+  "description": "Voice-first, verified government benefits navigator for workers and students.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8f6",
+  "theme_color": "#0b7a6e",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
