@@ -21,3 +21,17 @@
 - Used for the demo rule: OBC/EBC/DNT students studying beyond matriculation/post-secondary and annual family income up to ₹2.50 lakh.
 - NSP source: https://scholarships.gov.in/faq — application and institute/state verification steps are handled through NSP and state procedures.
 - Review status: central criteria are recorded; Karnataka-specific procedure, deadline and document list still require second-person state review. Haq keeps the rule visibly bounded rather than presenting a final official decision.
+
+## Atal Pension Yojana (APY)
+
+- Official source: https://www.jansuraksha.gov.in/ (and https://npstrust.org.in/)
+- Checked: 20 December 2026
+- Used for the rule: Indian citizen aged 18–40, savings bank or post office account, and not an income tax payer (effective 1 October 2022).
+- Review status: `"verified": false` until second-person review is completed.
+
+## Pradhan Mantri Suraksha Bima Yojana (PMSBY)
+
+- Official source: https://www.jansuraksha.gov.in/
+- Checked: 20 December 2026
+- Used for the rule: age 18–70 with an individual savings bank or post office account; ₹20/year premium for ₹2 lakh accidental death/total disability cover (₹1 lakh partial disability), renewable annually June 1–May 31.
+- Review status: `"verified": false` until second-person review is completed.

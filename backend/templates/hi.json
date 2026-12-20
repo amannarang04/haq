@@ -1,9 +1,33 @@
 {
-  "age": "Aapki poori umar kitni hai? Saal mein batayein.",
-  "monthly_income": "Aapki mahine ki kamai kitni hai? Rakam rupaye mein batayein.",
-  "annual_family_income": "Aapke parivaar ki saalana aay kitni hai?",
-  "category": "Aap kis category mein aate hain: SC, ST, OBC ya General?",
-  "is_student": "Kya yeh vyakti college ya kisi post-matric course mein padh raha hai?",
-  "occupation": "Aap kis tarah ka kaam karte hain?",
-  "why": "Main yeh sawaal scheme ke niyam ki wajah se pooch raha hoon."
+  "age": "आपकी पूरी उम्र कितनी है? कृपया साल में बताएं।",
+  "monthly_income": "आपकी महीने की कमाई कितनी है? जैसे: चौदह हज़ार रुपये।",
+  "annual_family_income": "आपके परिवार की सालाना आय कितनी है? जैसे: दो लाख रुपये।",
+  "category": "आप किस वर्ग में आते हैं: SC, ST, OBC, EBC, DNT या General?",
+  "is_student": "क्या यह व्यक्ति कॉलेज या किसी पोस्ट-मैट्रिक कोर्स में पढ़ रहा है?",
+  "is_unorganised_worker": "क्या आप निर्माण, डिलीवरी, ड्राइविंग, घरेलू काम या दिहाड़ी जैसा असंगठित काम करते हैं?",
+  "occupation": "आप किस तरह का काम करते हैं?",
+  "is_epf_esic_member": "क्या आपका EPFO (पीएफ) या ESIC खाता है?",
+  "is_nps_member": "क्या आपका राष्ट्रीय पेंशन प्रणाली (NPS) खाता है?",
+  "is_income_tax_payer": "क्या आप आयकर (इनकम टैक्स) भरते हैं?",
+  "has_bank_account": "क्या आपके पास बचत बैंक खाता या डाकघर खाता है?",
+  "why": "मैं यह सवाल योजना के नियम की वजह से पूछ रहा हूँ।",
+  "complete": "धन्यवाद! मैंने सभी नियमों की जाँच कर ली है। क्या घर में किसी और के लिए जाँच करें, जैसे कॉलेज में पढ़ने वाली बहन या माता-पिता?",
+  "confirm": {
+    "age": "आपने अपनी उम्र {value} साल बताई। क्या यह सही है?",
+    "monthly_income": "आपने अपनी महीने की कमाई ₹{value} बताई। क्या यह सही है?",
+    "annual_family_income": "आपने परिवार की सालाना आय ₹{value} बताई। क्या यह सही है?",
+    "category": "आपने अपना वर्ग {value} बताया। क्या यह सही है?"
+  },
+  "simple": {
+    "age": "आप कितने साल के हैं?",
+    "monthly_income": "महीने की कमाई कितनी है?",
+    "annual_family_income": "परिवार की सालाना आय कितनी है?",
+    "category": "SC, ST, OBC, EBC, DNT या General?",
+    "is_student": "क्या कॉलेज में पढ़ रहे हैं?",
+    "is_unorganised_worker": "क्या दिहाड़ी, ड्राइविंग या निर्माण कार्य करते हैं?",
+    "is_epf_esic_member": "क्या पीएफ या ESIC है?",
+    "is_nps_member": "क्या NPS खाता है?",
+    "is_income_tax_payer": "क्या इनकम टैक्स भरते हैं?",
+    "has_bank_account": "क्या बैंक खाता है?"
+  }
 }

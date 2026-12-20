@@ -1,6 +1,6 @@
 {
   "scheme_id": "scholarship",
-  "name": {"en": "PM-YASASVI post-matric scholarship"},
+  "name": {"en": "PM-YASASVI post-matric scholarship", "hi": "PM-YASASVI पोस्ट-मैट्रिक छात्रवृत्ति"},
   "outcome_type": "benefit",
   "verified": false,
   "source_url": "https://socialjustice.gov.in/social-audit/public/schemesdoc/PM_Yasasvi_scheme.pdf",
@@ -14,5 +14,9 @@
   ],
   "documents": ["income_certificate", "category_certificate", "bonafide_certificate"],
   "apply_at": ["college", "portal"],
-  "portal_url": "https://scholarships.gov.in/"
+  "portal_url": "https://scholarships.gov.in/",
+  "roadmap_steps": [
+    {"id":"income_cert","title":"Get a family income certificate from Tehsil/CSC","title_hi":"तहसील या CSC से परिवार का आय प्रमाण पत्र बनवाएं","documents":["income_certificate"],"depends_on":[]},
+    {"id":"nsp_apply","title":"Apply via NSP with college verification","title_hi":"कॉलेज सत्यापन के साथ NSP पोर्टल पर आवेदन करें","documents":["category_certificate","bonafide_certificate"],"depends_on":["income_cert"]}
+  ]
 }

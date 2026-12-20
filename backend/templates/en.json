@@ -1,9 +1,33 @@
 {
-  "age": "How old are you? Please tell me your completed age.",
-  "monthly_income": "What is your monthly income? You can say the amount in rupees.",
-  "annual_family_income": "What is your household's annual income?",
-  "category": "Which category do you belong to: SC, ST, OBC or General?",
-  "is_student": "Is this person currently studying in college or another post-matric course?",
+  "age": "How old are you? Please tell me your completed age in years.",
+  "monthly_income": "What is your monthly income in rupees? You can say, for example, 14 thousand.",
+  "annual_family_income": "What is your household's annual income in rupees? You can say, for example, 2 lakh.",
+  "category": "Which category do you belong to: SC, ST, OBC, EBC, DNT or General?",
+  "is_student": "Are you (or this family member) currently studying in college or a post-matric course?",
+  "is_unorganised_worker": "Do you work in an unorganised job like construction, delivery, driving, domestic work, or daily wages?",
   "occupation": "What kind of work do you do?",
-  "why": "I ask this because it is a condition in the scheme rules."
+  "is_epf_esic_member": "Are you currently covered under EPFO (PF) or ESIC?",
+  "is_nps_member": "Do you have a National Pension System (NPS) account?",
+  "is_income_tax_payer": "Do you pay income tax?",
+  "has_bank_account": "Do you have a savings bank account or post office savings account?",
+  "why": "I ask this because it is a required condition in the scheme rules.",
+  "complete": "Thanks! I have checked all eligible rules for this profile. Would you like to check someone else at home, like a sister studying or a parent?",
+  "confirm": {
+    "age": "You said your age is {value} years. Is that correct?",
+    "monthly_income": "You said your monthly income is ₹{value}. Is that correct?",
+    "annual_family_income": "You said your annual family income is ₹{value}. Is that correct?",
+    "category": "You said your category is {value}. Is that correct?"
+  },
+  "simple": {
+    "age": "How many years old?",
+    "monthly_income": "Monthly earning in rupees?",
+    "annual_family_income": "Yearly family earning in rupees?",
+    "category": "SC, ST, OBC, EBC, DNT or General?",
+    "is_student": "Currently studying in college?",
+    "is_unorganised_worker": "Construction, driving, gig or daily wage work?",
+    "is_epf_esic_member": "Do you have PF or ESIC?",
+    "is_nps_member": "Do you have NPS?",
+    "is_income_tax_payer": "Do you pay income tax?",
+    "has_bank_account": "Do you have a bank account?"
+  }
 }

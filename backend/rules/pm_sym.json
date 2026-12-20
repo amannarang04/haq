@@ -1,6 +1,6 @@
 {
   "scheme_id": "pm-sym",
-  "name": {"en": "PM-SYM pension"},
+  "name": {"en": "PM-SYM pension", "hi": "PM-SYM पेंशन"},
   "outcome_type": "benefit",
   "source_url": "https://www.labour.gov.in/offerings/schemes-and-services/details/pm-sym-QTOzATMtQWa",
   "last_verified": "2026-12-20",
@@ -17,5 +17,8 @@
   "documents": ["aadhaar", "savings_bank_passbook", "mobile_phone"],
   "apply_at": ["csc"],
   "portal_url": "https://maandhan.in/",
-  "roadmap_steps": [{"id":"csc_visit","title":"Visit a Common Service Centre","documents":["aadhaar","savings_bank_passbook"],"depends_on":[]}, {"id":"pm_sym_enrol","title":"Enrol for PM-SYM after the CSC verifies the conditions","documents":["mobile_phone"],"depends_on":["csc_visit"]}]
+  "roadmap_steps": [
+    {"id":"csc_visit","title":"Visit a Common Service Centre","title_hi":"नज़दीकी जन सेवा केंद्र (CSC) पर जाएँ","documents":["aadhaar","savings_bank_passbook"],"depends_on":[]},
+    {"id":"pm_sym_enrol","title":"Enrol for PM-SYM after the CSC verifies the conditions","title_hi":"CSC द्वारा शर्तें जाँचने के बाद PM-SYM में नामांकन करें","documents":["mobile_phone"],"depends_on":["csc_visit"]}
+  ]
 }

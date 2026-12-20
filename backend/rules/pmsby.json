@@ -1,0 +1,21 @@
+{
+  "scheme_id": "pmsby",
+  "name": {"en": "PMSBY accident insurance", "hi": "पीएम सुरक्षा बीमा योजना (PMSBY)"},
+  "outcome_type": "benefit",
+  "verified": false,
+  "source_url": "https://www.jansuraksha.gov.in/",
+  "last_verified": "2026-12-20",
+  "review_by": "2027-03-20",
+  "reviewer": "Team Haq",
+  "conditions": [
+    {"id":"pmsby_age","fact":"age","op":"between","value":[18,70],"mandatory":true,"near_miss_margin":2,"explain_key":"pmsby_age"},
+    {"id":"bank_account","fact":"has_bank_account","op":"is_true","value":true,"mandatory":true,"explain_key":"bank_account","unlock_hint":"savings bank account","unlock_value":true}
+  ],
+  "documents": ["aadhaar", "savings_bank_passbook"],
+  "apply_at": ["bank", "post_office"],
+  "portal_url": "https://www.jansuraksha.gov.in/",
+  "roadmap_steps": [
+    {"id":"open_bank","title":"Open or link a savings bank / post office account","title_hi":"बचत बैंक या डाकघर खाता खोलें या आधार से जोड़ें","documents":["aadhaar"],"depends_on":[]},
+    {"id":"pmsby_enrol","title":"Activate ₹20/year PMSBY cover (₹2 lakh accidental insurance)","title_hi":"₹20/साल में PMSBY (₹2 लाख दुर्घटना बीमा) चालू कराएं","documents":["savings_bank_passbook"],"depends_on":["open_bank"]}
+  ]
+}

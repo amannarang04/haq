@@ -10,6 +10,7 @@ class Member:
     pending: dict = field(default_factory=dict)
     asked: list[str] = field(default_factory=list)
     declined: list[str] = field(default_factory=list)
+    current_fact: str | None = None
 
 @dataclass
 class Session:
@@ -17,6 +18,7 @@ class Session:
     created_at: str
     members: dict[str, Member] = field(default_factory=dict)
     active_member_id: str = ''
+    pending_household: dict | None = None
 
 class SessionStore:
     def __init__(self):
