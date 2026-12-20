@@ -27,6 +27,12 @@ def test_rejected_readback_clears_pending_fact():
     assert response.json()['pending_facts'] == {}
     assert 'age' not in response.json()['confirmed_facts']
 
+def test_parser_first_extracts_spoken_income():
+    session_id = new_session()
+    response = client.post(f'/session/{session_id}/text', json={'text':'meri mahine ki kamai chaudah hazaar hai'})
+    assert response.json()['fact'] == 'monthly_income'
+    assert response.json()['value'] == 14000
+
 def test_member_results_and_summary_endpoints():
     session_id = new_session()
     member = client.post(f'/session/{session_id}/member', json={'relation':'sister'}).json()

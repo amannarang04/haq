@@ -1,0 +1,9 @@
+{
+  "age": "How old are you? Please tell me your completed age.",
+  "monthly_income": "What is your monthly income? You can say the amount in rupees.",
+  "annual_family_income": "What is your household's annual income?",
+  "category": "Which category do you belong to: SC, ST, OBC or General?",
+  "is_student": "Is this person currently studying in college or another post-matric course?",
+  "occupation": "What kind of work do you do?",
+  "why": "I ask this because it is a condition in the scheme rules."
+}

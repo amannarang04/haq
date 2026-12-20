@@ -1,11 +1,11 @@
 import json
 from pathlib import Path
-import re
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .engine import evaluate_scheme
 from .session import store, Member
+from .extractor import extract_facts
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title='Haq local-first API', version='0.1.0')
@@ -50,23 +50,6 @@ def _session_or_404(session_id: str):
 def _active_member(session, member_id=None):
     return session.members[member_id or session.active_member_id]
 
-def _extract_text(text: str) -> dict:
-    lowered = text.lower()
-    facts = {}
-    age = re.search(r'(\d{1,3})\s*(?:saal|years?|yr)', lowered)
-    if age:
-        facts['age'] = int(age.group(1))
-    income = re.search(r'(?:₹|rs\.?\s*)?(\d[\d,]*)\s*(?:per month|monthly|mahine|month)', lowered)
-    if income:
-        facts['monthly_income'] = int(income.group(1).replace(',', ''))
-    if any(word in lowered for word in ('construction', 'gig worker', 'unorganised', 'unorganized')):
-        facts['is_unorganised_worker'] = True
-    if any(word in lowered for word in ('obc', 'other backward')):
-        facts['category'] = 'OBC'
-    if any(word in lowered for word in ('income tax payer', 'tax payer')):
-        facts['is_income_tax_payer'] = True
-    return facts
-
 def _confirmation_text(fact: str, value) -> str:
     labels = {'age': f'You said your age is {value} years.', 'monthly_income': f'You said your monthly income is ₹{value:,}.', 'category': f'You said your category is {value}.'}
     return labels.get(fact, f'You said {fact} is {value}.') + ' Is that correct?'
@@ -83,9 +66,11 @@ def start_session():
 def session_text(session_id: str, request: TextRequest):
     session = _session_or_404(session_id)
     member = _active_member(session, request.member_id)
-    extracted = _extract_text(request.text)
+    extracted = extract_facts(request.text)
     critical = next((fact for fact in ('age', 'monthly_income', 'category') if fact in extracted), None)
     for fact, value in extracted.items():
+        if fact.startswith('_'):
+            continue
         if fact == critical:
             member.pending[fact] = value
         else:
