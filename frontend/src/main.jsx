@@ -37,11 +37,14 @@ function App(){
   const [results, setResults] = useState([]);
   const [apiState, setApiState] = useState('loading');
   const [sessionId, setSessionId] = useState(null);
+  const [actions, setActions] = useState({roadmap:[], unlock_suggestions:[]});
 
   useEffect(() => {
     fetch(`${API_URL}/session`, { method:'POST' })
       .then(response => response.json())
-      .then(payload => setSessionId(payload.session_id))
+      .then(payload => { setSessionId(payload.session_id); return fetch(`${API_URL}/session/${payload.session_id}/actions`); })
+      .then(response => response.json())
+      .then(payload => setActions(payload))
       .catch(() => setSessionId(null));
   }, []);
 
@@ -59,6 +62,7 @@ function App(){
   const applySessionResults = payload => {
     const memberResults = payload?.results?.[0]?.results || [];
     if (memberResults.length) setResults(memberResults.map(result => ({ ...result, ...(schemeCatalog[result.scheme_id] || {}) })));
+    if (sessionId) fetch(`${API_URL}/session/${sessionId}/actions`).then(response => response.json()).then(setActions).catch(() => {});
   };
   const submitText = async (text) => {
     text = text.trim();
@@ -132,7 +136,7 @@ function App(){
             <div className="scheme-list">{filtered.map(s=><SchemeCard key={s.scheme_id} scheme={s} expanded={expanded===s.scheme_id} onToggle={()=>setExpanded(expanded===s.scheme_id?'':s.scheme_id)}/>)}</div>
             <button className="household-banner" onClick={()=>setActive('household')}><div className="banner-icon"><Waypoints size={21}/></div><div><strong>Check someone else at home</strong><span>Find scholarships and support for your family too.</span></div><ArrowRight size={19}/></button>
           </div>
-          <aside className="right-column"><Conversation messages={messages} input={input} setInput={setInput} send={send} listening={listening} setListening={setListening} onMic={startRecording} lang={lang} onConfirm={confirmFact} onReadAloud={()=>readAloud(messages[messages.length-1]?.text)}/><div className="roadmap-card"><div className="card-title"><div><span className="section-kicker">YOUR NEXT BEST STEPS</span><h3>A clear path forward</h3></div><Waypoints size={21}/></div><div className="roadmap"><Step number="1" title="Prepare Aadhaar and bank account with IFSC" meta="For e-Shram and PM-SYM · 5 min"/><Step number="2" title="Visit your nearest CSC" meta="Register + enquire about PM-SYM"/><Step number="3" title="Ask your college for an income certificate" meta="Could unlock scholarship support" last/></div><button className="text-button" onClick={share}>Share this roadmap <ArrowRight size={15}/></button></div></aside>
+          <aside className="right-column"><Conversation messages={messages} input={input} setInput={setInput} send={send} listening={listening} setListening={setListening} onMic={startRecording} lang={lang} onConfirm={confirmFact} onReadAloud={()=>readAloud(messages[messages.length-1]?.text)}/><div className="roadmap-card"><div className="card-title"><div><span className="section-kicker">YOUR NEXT BEST STEPS</span><h3>A clear path forward</h3></div><Waypoints size={21}/></div><div className="roadmap">{(actions.roadmap.length ? actions.roadmap.slice(0,3) : [{id:'prepare',title:'Prepare Aadhaar and bank account with IFSC',documents:[]},{id:'csc',title:'Visit your nearest CSC',documents:[]},{id:'income',title:'Ask your college for an income certificate',documents:[]}]).map((step,index)=><Step key={step.id} number={String(index+1)} title={step.title} meta={step.documents?.length ? `Carry ${step.documents.join(', ')}` : 'Next step in your Haq plan'} last={index===2}/>)}</div>{actions.unlock_suggestions?.[0] && <div className="unlock-note"><Sparkles size={15}/><span><strong>Best unlock:</strong> {actions.unlock_suggestions[0].hint} may unlock {actions.unlock_suggestions[0].unlocks_count} scheme{actions.unlock_suggestions[0].unlocks_count===1?'':'s'}.</span></div>}<button className="text-button" onClick={share}>Share this roadmap <ArrowRight size={15}/></button></div></aside>
         </section>
       </div>
     </main>

@@ -1,4 +1,5 @@
 import json
+import base64
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,6 +8,7 @@ from .engine import evaluate_scheme
 from .session import store, Member
 from .extractor import extract_facts
 from .speech import speech_status, transcribe_bytes
+from .actions import unlock_suggestions, build_roadmap
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title='Haq local-first API', version='0.1.0')
@@ -57,6 +59,14 @@ class ConfirmRequest(BaseModel):
 
 class MemberRequest(BaseModel):
     relation: str
+
+class WhatIfRequest(BaseModel):
+    fact: str
+    value: object
+
+class DocumentRequest(BaseModel):
+    document_id: str
+    have: bool = True
 
 def _session_or_404(session_id: str):
     try:
@@ -126,6 +136,38 @@ def add_member(session_id: str, request: MemberRequest):
 def session_summary(session_id: str):
     session = _session_or_404(session_id)
     return {'session_id': session_id, 'text': 'Haq guidance summary\n' + '\n'.join(f'{m.relation}: {len([r for r in item["results"] if r["status"] == "eligible"])} eligible result(s)' for item in _results_for_session(session) for m in [session.members[item['member_id']]])}
+
+@app.post('/session/{session_id}/document')
+def document_update(session_id: str, request: DocumentRequest):
+    session = _session_or_404(session_id)
+    member = _active_member(session)
+    documents = set(member.confirmed.get('documents_have', []))
+    if request.have: documents.add(request.document_id)
+    else: documents.discard(request.document_id)
+    member.confirmed['documents_have'] = sorted(documents)
+    return {'documents_have': member.confirmed['documents_have'], 'results': _results_for_session(session)}
+
+@app.get('/session/{session_id}/actions')
+def session_actions(session_id: str):
+    session = _session_or_404(session_id)
+    member = _active_member(session)
+    schemes = load_schemes()
+    return {'unlock_suggestions': unlock_suggestions(schemes, member.confirmed), 'roadmap': build_roadmap(schemes)}
+
+@app.post('/session/{session_id}/what-if')
+def session_what_if(session_id: str, request: WhatIfRequest):
+    session = _session_or_404(session_id)
+    member = _active_member(session)
+    profile = dict(member.confirmed)
+    profile[request.fact] = request.value
+    return {'hypothetical': {request.fact: request.value}, 'results': [evaluate_scheme(scheme, profile) for scheme in load_schemes()]}
+
+@app.get('/session/{session_id}/qr')
+def session_qr(session_id: str):
+    session = _session_or_404(session_id)
+    payload = {'version':1, 'session_id':session_id, 'members':[{'member_id':m.member_id, 'relation':m.relation, 'facts':{key:value for key,value in m.confirmed.items() if key in {'age','state','category','occupation','is_student'}}} for m in session.members.values()]}
+    encoded = base64.urlsafe_b64encode(json.dumps(payload, separators=(',', ':')).encode()).decode()
+    return {'payload':payload, 'qr_text':encoded, 'expires_in_seconds':1800}
 
 @app.post('/session/{session_id}/reset')
 def reset_session(session_id: str):

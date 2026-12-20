@@ -14,5 +14,6 @@
   ],
   "documents": ["aadhaar", "aadhaar_linked_mobile", "bank_account"],
   "apply_at": ["portal", "csc"],
-  "portal_url": "https://www.eshram.gov.in/"
+  "portal_url": "https://www.eshram.gov.in/",
+  "roadmap_steps": [{"id":"eshram_register","title":"Register at e-Shram through the portal or CSC","documents":["aadhaar","aadhaar_linked_mobile"],"depends_on":[]}, {"id":"csc_visit","title":"Visit a Common Service Centre for assisted registration","documents":["bank_account"],"depends_on":[] }]
 }

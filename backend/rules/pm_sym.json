@@ -8,7 +8,7 @@
   "reviewer": "Team Haq",
   "conditions": [
     {"id":"entry_age","fact":"age","op":"between","value":[18,40],"mandatory":true,"near_miss_margin":2,"explain_key":"entry_age"},
-    {"id":"monthly_income","fact":"monthly_income","op":"lte","value":15000,"mandatory":true,"near_miss_margin":5000,"explain_key":"monthly_income"},
+    {"id":"monthly_income","fact":"monthly_income","op":"lte","value":15000,"mandatory":true,"near_miss_margin":5000,"explain_key":"monthly_income","unlock_hint":"verified income","unlock_value":15000},
     {"id":"unorganised_worker","fact":"is_unorganised_worker","op":"is_true","value":true,"mandatory":true,"explain_key":"unorganised_worker"},
     {"id":"no_epfo_esic","fact":"is_epf_esic_member","op":"is_false","value":false,"mandatory":true,"explain_key":"no_epfo_esic"},
     {"id":"no_nps","fact":"is_nps_member","op":"is_false","value":false,"mandatory":true,"explain_key":"no_nps"},
@@ -16,5 +16,6 @@
   ],
   "documents": ["aadhaar", "savings_bank_passbook", "mobile_phone"],
   "apply_at": ["csc"],
-  "portal_url": "https://maandhan.in/"
+  "portal_url": "https://maandhan.in/",
+  "roadmap_steps": [{"id":"csc_visit","title":"Visit a Common Service Centre","documents":["aadhaar","savings_bank_passbook"],"depends_on":[]}, {"id":"pm_sym_enrol","title":"Enrol for PM-SYM after the CSC verifies the conditions","documents":["mobile_phone"],"depends_on":["csc_visit"]}]
 }

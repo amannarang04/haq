@@ -9,7 +9,7 @@
   "conditions": [
     {"id":"student_status","fact":"is_student","op":"is_true","value":true,"mandatory":true,"explain_key":"student_status"},
     {"id":"category","fact":"category","op":"eq","value":"OBC","mandatory":true,"explain_key":"category"},
-    {"id":"annual_family_income","fact":"annual_family_income","op":"lte","value":250000,"mandatory":true,"near_miss_margin":5000,"explain_key":"annual_family_income"}
+    {"id":"annual_family_income","fact":"annual_family_income","op":"lte","value":250000,"mandatory":true,"near_miss_margin":5000,"explain_key":"annual_family_income","unlock_hint":"income certificate","unlock_value":250000}
   ],
   "documents": ["income_certificate", "category_certificate", "bonafide_certificate"],
   "apply_at": ["college", "portal"],
