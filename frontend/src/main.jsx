@@ -878,6 +878,45 @@ function App() {
     }
   };
 
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+  const googleBtnRef = useRef(null);
+
+  const decodeJwtPayload = (token) => {
+    try {
+      const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(decodeURIComponent(atob(part).split('').map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+    } catch {
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    if (!showAuthModal || !GOOGLE_CLIENT_ID || !window.google?.accounts?.id || !googleBtnRef.current) return;
+    window.google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: (response) => {
+        const claims = decodeJwtPayload(response.credential || '');
+        if (claims?.name) {
+          saveAuthMode({
+            mode: 'google',
+            label: claims.given_name || claims.name,
+            name: claims.name,
+            picture: claims.picture || null,
+          });
+          setShowAuthModal(false);
+          setToast(lang === 'hi' ? `Google से स्वागत है, ${claims.given_name || claims.name}!` : `Signed in with Google as ${claims.name}.`);
+        }
+      },
+    });
+    googleBtnRef.current.innerHTML = '';
+    window.google.accounts.id.renderButton(googleBtnRef.current, {
+      theme: 'outline',
+      size: 'large',
+      width: 260,
+      text: 'continue_with',
+    });
+  }, [showAuthModal, GOOGLE_CLIENT_ID, saveAuthMode, lang]);
+
   const handleImportQr = async () => {
     const raw = qrImportInput.trim();
     if (!raw) return;
@@ -2193,19 +2232,28 @@ function App() {
               <button
                 className="auth-option"
                 onClick={() => {
-                  saveAuthMode({ mode: 'google_demo', label: 'Google (Demo slot)' });
-                  setShowAuthModal(false);
-                  setToast(
-                    lang === 'hi'
-                      ? 'Google Sign-In स्लॉट तैयार है (असली OAuth के लिए VITE_GOOGLE_CLIENT_ID जोड़ें)।'
-                      : 'Google Sign-In slot selected (set VITE_GOOGLE_CLIENT_ID for live OAuth).'
-                  );
+                  if (GOOGLE_CLIENT_ID && window.google?.accounts?.id) {
+                    window.google.accounts.id.prompt();
+                  } else {
+                    saveAuthMode({ mode: 'google_demo', label: 'Google (Setup pending)' });
+                    setShowAuthModal(false);
+                    setToast(
+                      lang === 'hi'
+                        ? 'Google OAuth चालू करने के लिए Vercel में VITE_GOOGLE_CLIENT_ID जोड़ें।'
+                        : 'Add VITE_GOOGLE_CLIENT_ID in Vercel to enable live Google Sign-In.'
+                    );
+                  }
                 }}
               >
                 <div className="auth-option-icon">🔵</div>
                 <div>
-                  <strong>Google Sign-In <span className="badge badge-demo" style={{ fontSize: 9, padding: '2px 6px' }}>OAUTH SLOT</span></strong>
-                  <span>{lang === 'hi' ? 'Google खाते से प्रोफ़ाइल सिंक (कॉन्फ़िग बाकी)' : 'Connect with VITE_GOOGLE_CLIENT_ID'}</span>
+                  <strong>
+                    Google Sign-In{' '}
+                    <span className={`badge ${GOOGLE_CLIENT_ID ? 'badge-eligible' : 'badge-demo'}`} style={{ fontSize: 9, padding: '2px 6px' }}>
+                      {GOOGLE_CLIENT_ID ? 'LIVE' : 'SETUP'}
+                    </span>
+                  </strong>
+                  <span>{GOOGLE_CLIENT_ID ? (lang === 'hi' ? 'नीचे बटन दबाकर साइन-इन करें' : 'Click the Google button below') : 'Set VITE_GOOGLE_CLIENT_ID'}</span>
                 </div>
               </button>
 
@@ -2243,6 +2291,12 @@ function App() {
                 </div>
               </button>
             </div>
+
+            {GOOGLE_CLIENT_ID && (
+              <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0 6px' }}>
+                <div ref={googleBtnRef} />
+              </div>
+            )}
 
             {/* Demo Mobile OTP Slot */}
             <div className="faq-box csc" style={{ marginTop: 10 }}>
