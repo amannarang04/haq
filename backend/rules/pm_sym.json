@@ -1,0 +1,18 @@
+{
+  "scheme_id": "pm-sym",
+  "name": {"en": "PM-SYM pension"},
+  "outcome_type": "benefit",
+  "source_url": "https://www.labour.gov.in/offerings/schemes-and-services/details/pm-sym-QTOzATMtQWa",
+  "last_verified": "2026-12-20",
+  "review_by": "2027-03-20",
+  "conditions": [
+    {"id":"entry_age","fact":"age","op":"between","value":[18,40],"mandatory":true,"near_miss_margin":2,"explain_key":"entry_age"},
+    {"id":"monthly_income","fact":"monthly_income","op":"lte","value":15000,"mandatory":true,"near_miss_margin":5000,"explain_key":"monthly_income"},
+    {"id":"unorganised_worker","fact":"is_unorganised_worker","op":"is_true","value":true,"mandatory":true,"explain_key":"unorganised_worker"},
+    {"id":"no_epfo_esic","fact":"is_epf_esic_member","op":"is_false","value":false,"mandatory":true,"explain_key":"no_epfo_esic"},
+    {"id":"not_income_tax_payer","fact":"is_income_tax_payer","op":"is_false","value":false,"mandatory":true,"explain_key":"not_income_tax_payer"}
+  ],
+  "documents": ["aadhaar", "savings_bank_passbook", "mobile_phone"],
+  "apply_at": ["csc"],
+  "portal_url": "https://maandhan.in/"
+}
