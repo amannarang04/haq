@@ -137,6 +137,7 @@ function App() {
 
   const [toast, setToast] = useState('');
   const [showShare, setShowShare] = useState(false);
+  const [showDigiLockerModal, setShowDigiLockerModal] = useState(false);
   const [summaryData, setSummaryData] = useState(null);
   const [qrData, setQrData] = useState(null);
   const [reportScheme, setReportScheme] = useState(null);
@@ -2397,13 +2398,8 @@ function App() {
 
                 <button
                   className="auth-option"
-                  onClick={() => {
-                    setToast(
-                      lang === 'hi'
-                        ? 'DigiLocker / Jan Parichay एकीकरण रोडमैप में है।'
-                        : 'DigiLocker / Jan Parichay integration is on our pilot roadmap.'
-                    );
-                  }}
+                  onClick={() => setShowDigiLockerModal(true)}
+                  aria-label={lang === 'hi' ? 'DigiLocker के बारे में जानें' : 'Learn about DigiLocker integration'}
                 >
                   <div className="auth-option-icon">🏛️</div>
                   <div>
@@ -2457,6 +2453,36 @@ function App() {
               <button className="primary-btn" onClick={() => window.print()}><Printer size={16} /> {t.printBtn}</button>
               <button className="secondary-btn" onClick={() => { navigator.clipboard?.writeText(summaryData?.text || ''); setToast(lang === 'hi' ? 'सारांश कॉपी हो गया।' : 'Summary copied.'); }}><ClipboardList size={15} /> {t.copyBtn}</button>
               <button className="secondary-btn" onClick={downloadIcs}><CalendarPlus size={15} /> {t.reminderBtn}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DigiLocker roadmap modal */}
+      {showDigiLockerModal && (
+        <div className="modal-backdrop no-print" onClick={() => setShowDigiLockerModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowDigiLockerModal(false)} aria-label={lang === 'hi' ? 'बंद करें' : 'Close'}><X size={18} /></button>
+            <span className="eyebrow">🏛️ {lang === 'hi' ? 'DigiLocker एकीकरण' : 'DigiLocker integration'}</span>
+            <h2 style={{ margin: '6px 0' }}>{lang === 'hi' ? 'सत्यापित प्रमाण पत्र जल्द ही' : 'Verified certificates, coming soon'}</h2>
+            <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--muted)' }}>
+              {lang === 'hi'
+                ? 'Haq का अगला चरण DigiLocker से प्रमाण पत्रों को सुरक्षित तरीके से पढ़कर दस्तावेज़ जाँच को आसान बनाएगा।'
+                : 'The next Haq release will make document checks easier by securely reading certificates from DigiLocker.'}
+            </p>
+            <div className="faq-box">
+              <strong>{lang === 'hi' ? 'अभी क्या होगा?' : 'What happens today'}</strong>
+              <div style={{ marginTop: 6, fontSize: 13 }}>
+                {lang === 'hi'
+                  ? 'आप बिना DigiLocker जोड़े Haq का उपयोग जारी रख सकते हैं। दस्तावेज़ों की सूची और CSC मार्गदर्शन उपलब्ध हैं।'
+                  : 'You can continue using Haq without connecting DigiLocker. Document checklists and CSC guidance remain available.'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+              <button className="primary-btn" onClick={() => { setShowDigiLockerModal(false); setToast(lang === 'hi' ? 'DigiLocker आने तक आप अतिथि मोड में जारी रख सकते हैं।' : 'You can continue in private guest mode while DigiLocker is being built.'); }}>
+                {lang === 'hi' ? 'अभी जारी रखें' : 'Continue privately'}
+              </button>
+              <button className="secondary-btn" onClick={() => setShowDigiLockerModal(false)}>{lang === 'hi' ? 'बंद करें' : 'Close'}</button>
             </div>
           </div>
         </div>
