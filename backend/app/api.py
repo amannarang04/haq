@@ -329,11 +329,13 @@ def session_text(session_id: str, request: TextRequest):
             'results': _results_for_session(session),
         }
 
-    # 2. If a critical fact is pending confirmation, allow spoken yes/no directly
+    # 2. If a critical fact is pending confirmation, allow bare spoken yes/no directly
+    # (If the user says "no, 24" with a correction value, fall through to extract the new value!)
     if member.pending:
         yn = parse_yes_no(text)
         pending_fact = next(iter(member.pending))
-        if yn is not None and len(text.split()) <= 4:
+        has_digits = any(ch.isdigit() for ch in text)
+        if yn is not None and len(text.split()) <= 4 and not has_digits:
             value = member.pending.pop(pending_fact)
             if yn:
                 member.confirmed[pending_fact] = value
@@ -359,6 +361,10 @@ def session_text(session_id: str, request: TextRequest):
             payload['type'] = 'turn_complete'
             payload['confirmation_handled'] = {'fact': pending_fact, 'confirmed': yn}
             return payload
+        if yn is False and has_digits:
+            # User corrected the pending value inline (e.g. "no, 24") — clear old pending so new one extracts cleanly
+            member.pending.pop(pending_fact, None)
+            member.current_fact = pending_fact
 
     # 2b. If Haq just asked whether to add a household member, handle spoken/typed yes/no!
     if session.pending_household and not member.pending:

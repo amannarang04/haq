@@ -112,6 +112,9 @@ function App() {
 
   const recognitionRef = useRef(null);
   const audioRef = useRef(null);
+  const speakTokenRef = useRef(0);
+  const submittingRef = useRef(false);
+  const latestTranscriptRef = useRef('');
   const transcriptBoxRef = useRef(null);
   const assistantSectionRef = useRef(null);
   const directoryRef = useRef(null);
@@ -177,6 +180,7 @@ function App() {
   }, [messages.length]);
 
   const stopAllSpeech = useCallback(() => {
+    speakTokenRef.current += 1; // Cancel any in-flight /tts fetch so stale audio never starts playing
     recognitionRef.current?.stop?.();
     if (audioRef.current) {
       audioRef.current.pause();
@@ -184,11 +188,12 @@ function App() {
     }
     window.speechSynthesis?.cancel?.();
     setInterimTranscript('');
-    setVoiceState('idle');
+    setVoiceState((prev) => (prev === 'processing' ? prev : 'idle'));
   }, []);
 
   const browserSpeakFallback = useCallback(
-    (text, rateVal) => {
+    (text, rateVal, token) => {
+      if (token !== speakTokenRef.current) return;
       if (!window.speechSynthesis) {
         setVoiceState('idle');
         return;
@@ -200,9 +205,15 @@ function App() {
         if (preferred) utterance.voice = preferred;
         utterance.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
         utterance.rate = rateVal;
-        utterance.onstart = () => setVoiceState('speaking');
-        utterance.onend = () => setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
-        utterance.onerror = () => setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
+        utterance.onstart = () => {
+          if (token === speakTokenRef.current) setVoiceState('speaking');
+        };
+        utterance.onend = () => {
+          if (token === speakTokenRef.current) setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
+        };
+        utterance.onerror = () => {
+          if (token === speakTokenRef.current) setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
+        };
         window.speechSynthesis.speak(utterance);
       } catch {
         setVoiceState('idle');
@@ -211,11 +222,12 @@ function App() {
     [lang]
   );
 
-  // Neural Indian TTS (edge-tts via /tts) with seamless offline browser speech fallback
+  // Neural Indian TTS (edge-tts via /tts) with token-guarded cancellation + browser speech fallback
   const speak = useCallback(
     async (text, rateOverride, force = false) => {
       if (!text) return;
       if (!force && !autoSpeak) return;
+      const token = ++speakTokenRef.current;
       const rateVal = rateOverride ?? speechRate;
       if (audioRef.current) {
         audioRef.current.pause();
@@ -228,22 +240,26 @@ function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: text.slice(0, 500), language: lang, rate: rateVal }),
         });
+        if (token !== speakTokenRef.current) return; // Cancelled while loading!
         const contentType = res.headers.get('content-type') || '';
         if (res.ok && contentType.includes('audio')) {
           const blob = await res.blob();
+          if (token !== speakTokenRef.current) return;
           const url = URL.createObjectURL(blob);
           const audio = new Audio(url);
           audioRef.current = audio;
-          audio.onplay = () => setVoiceState('speaking');
+          audio.onplay = () => {
+            if (token === speakTokenRef.current) setVoiceState('speaking');
+          };
           audio.onended = () => {
             URL.revokeObjectURL(url);
-            audioRef.current = null;
-            setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
+            if (audioRef.current === audio) audioRef.current = null;
+            if (token === speakTokenRef.current) setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
           };
           audio.onerror = () => {
             URL.revokeObjectURL(url);
-            audioRef.current = null;
-            browserSpeakFallback(text, rateVal);
+            if (audioRef.current === audio) audioRef.current = null;
+            browserSpeakFallback(text, rateVal, token);
           };
           await audio.play();
           return;
@@ -251,7 +267,7 @@ function App() {
       } catch {
         // Offline or neural TTS unavailable — fall back cleanly
       }
-      browserSpeakFallback(text, rateVal);
+      browserSpeakFallback(text, rateVal, token);
     },
     [lang, speechRate, autoSpeak, browserSpeakFallback]
   );
@@ -421,6 +437,8 @@ function App() {
       return;
     }
 
+    if (submittingRef.current) return; // Prevent double-submit race on rapid Enter/clicks
+    submittingRef.current = true;
     setWhatIfPreview(null);
     setVoiceState('processing');
     setMessages((prev) => [...prev, { from: 'user', text }]);
@@ -485,6 +503,8 @@ function App() {
     } catch {
       setVoiceState('idle');
       setToast(lang === 'hi' ? 'लोकल API से संपर्क नहीं हो पाया। पोर्ट 8000 जाँचें।' : 'Could not reach local API on port 8000.');
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -690,6 +710,7 @@ function App() {
         rec.continuous = false;
         rec.maxAlternatives = 1;
         finalTranscriptRef.current = '';
+        latestTranscriptRef.current = '';
         recognitionRef.current = rec;
         setInterimTranscript('');
         setVoiceState('listening');
@@ -703,18 +724,23 @@ function App() {
             else interim += chunk;
           }
           if (finalText) finalTranscriptRef.current += finalText;
-          setInterimTranscript((finalTranscriptRef.current + interim).trim());
+          const combined = (finalTranscriptRef.current + interim).trim();
+          latestTranscriptRef.current = combined;
+          setInterimTranscript(combined);
         };
 
         rec.onerror = () => {
+          finalTranscriptRef.current = '';
+          latestTranscriptRef.current = '';
           setVoiceState('idle');
           setInterimTranscript('');
           setToast(lang === 'hi' ? 'माइक साफ़ नहीं सुनाई दिया। कृपया दोबारा बोलें या नीचे बटन चुनें।' : 'Could not hear clearly. Try again or tap an option below.');
         };
 
         rec.onend = () => {
-          const captured = finalTranscriptRef.current.trim();
+          const captured = (finalTranscriptRef.current.trim() || latestTranscriptRef.current.trim());
           finalTranscriptRef.current = '';
+          latestTranscriptRef.current = '';
           if (captured) {
             handleSubmitText(captured);
           } else {
@@ -967,6 +993,31 @@ function App() {
             </section>
 
             <div className="container" ref={assistantSectionRef}>
+              {/* 3-Step Visual How It Works Strip */}
+              <div className="how-strip">
+                <div className="how-step">
+                  <div className="how-num">1</div>
+                  <div>
+                    <strong>{lang === 'hi' ? 'बोलें या बटन चुनें' : 'Speak or tap icons'}</strong>
+                    <span>{lang === 'hi' ? 'हिंदी, हिंग्लिश या अंग्रेज़ी — पढ़ने की ज़रूरत नहीं।' : 'Hindi, Hinglish, or English — zero typing needed.'}</span>
+                  </div>
+                </div>
+                <div className="how-step">
+                  <div className="how-num">2</div>
+                  <div>
+                    <strong>{lang === 'hi' ? 'सत्यापित नियम जाँच' : 'Rules verify your facts'}</strong>
+                    <span>{lang === 'hi' ? 'उम्र व आय की पुष्टि के बाद ही पात्रता तय होती है।' : 'Every critical number is confirmed before rules decide.'}</span>
+                  </div>
+                </div>
+                <div className="how-step">
+                  <div className="how-num">3</div>
+                  <div>
+                    <strong>{lang === 'hi' ? 'कागज़ सूची व CSC QR' : 'Checklist, roadmap & QR'}</strong>
+                    <span>{lang === 'hi' ? 'पूरे परिवार के लिए सारांश, व्हाट्सएप व प्रिंट शीट।' : 'Exact documents, next steps & anonymous CSC handoff.'}</span>
+                  </div>
+                </div>
+              </div>
+
               <div className="workspace-grid">
                 {/* Left: Calm, Stable Voice Assistant */}
                 <section className="assistant-card">
@@ -1066,6 +1117,15 @@ function App() {
                         </span>
                       )}
                     </div>
+                    {(voiceState === 'listening' || voiceState === 'speaking') && (
+                      <div className={`eq-bars ${voiceState}`} aria-hidden="true">
+                        <span className="eq-bar" />
+                        <span className="eq-bar" />
+                        <span className="eq-bar" />
+                        <span className="eq-bar" />
+                        <span className="eq-bar" />
+                      </div>
+                    )}
                     {voiceState === 'listening' && (
                       <button className="secondary-btn" onClick={() => recognitionRef.current?.stop?.()}>
                         {lang === 'hi' ? 'भेजें' : 'Done'}
@@ -1114,12 +1174,18 @@ function App() {
                     <input
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSubmitText()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSubmitText();
+                        }
+                      }}
+                      disabled={voiceState === 'processing'}
                       placeholder={t.inputPlaceholder}
                     />
-                    <button className="primary-btn" onClick={() => handleSubmitText()}>
+                    <button className="primary-btn" onClick={() => handleSubmitText()} disabled={voiceState === 'processing' || !input.trim()}>
                       <Send size={15} />
-                      <span>{t.send}</span>
+                      <span>{voiceState === 'processing' ? '…' : t.send}</span>
                     </button>
                   </div>
 
@@ -1280,6 +1346,45 @@ function App() {
                 </div>
               </div>
             </div>
+
+            {/* Executive Benefit Impact Strip */}
+            {(() => {
+              const eligibleSchemes = activeResults.filter((r) => r.status === 'eligible');
+              const eligibleDocs = eligibleSchemes.flatMap((r) => r.document_status || []);
+              const uniqueDocs = new Map(eligibleDocs.map((d) => [d.id, d.status === 'have']));
+              const totalUnique = uniqueDocs.size;
+              const readyUnique = [...uniqueDocs.values()].filter(Boolean).length;
+              const readinessPct = totalUnique ? Math.round((readyUnique / totalUnique) * 100) : 0;
+              const familyEligible = members.reduce((sum, m) => sum + m.results.filter((r) => r.status === 'eligible').length, 0);
+              const protection = [
+                eligibleSchemes.some((r) => r.scheme_id === 'pm-sym') ? (lang === 'hi' ? '₹3k/माह पेंशन' : '₹3k/mo Pension') : null,
+                eligibleSchemes.some((r) => r.scheme_id === 'pmsby') ? (lang === 'hi' ? '₹2L दुर्घटना बीमा' : '₹2L Accident Cover') : null,
+              ].filter(Boolean).join(' · ');
+              return (
+                <div className="impact-strip">
+                  <div className="impact-tile">
+                    <span>{lang === 'hi' ? 'पात्र योजनाएं' : 'Schemes Matched'}</span>
+                    <strong>{counts.eligible} / {counts.all}</strong>
+                    <small>{counts.near_miss > 0 ? `${counts.near_miss} ${t.nearMissWord}` : (lang === 'hi' ? 'नियमों से सत्यापित' : 'Verified by rules')}</small>
+                  </div>
+                  <div className="impact-tile light">
+                    <span>{lang === 'hi' ? 'कागज़ तैयारी' : 'Document Readiness'}</span>
+                    <strong>{totalUnique ? `${readinessPct}%` : '—'}</strong>
+                    <small>{totalUnique ? `${readyUnique} / ${totalUnique} ${lang === 'hi' ? 'कागज़ तैयार' : 'ready to carry'}` : (lang === 'hi' ? 'जाँच के बाद दिखता है' : 'Check eligible schemes')}</small>
+                  </div>
+                  <div className="impact-tile light">
+                    <span>{lang === 'hi' ? 'प्रमुख सुरक्षा लाभ' : 'Key Protection'}</span>
+                    <strong style={{ fontSize: 17 }}>{protection || (lang === 'hi' ? 'पात्रता जाँचें' : 'Complete check')}</strong>
+                    <small>{lang === 'hi' ? 'आधिकारिक योजना नियमों के अनुसार' : 'Per official scheme terms'}</small>
+                  </div>
+                  <div className="impact-tile light">
+                    <span>{lang === 'hi' ? 'पूरे परिवार के लाभ' : 'Household Total'}</span>
+                    <strong>{familyEligible}</strong>
+                    <small>{members.length || 1} {lang === 'hi' ? 'सदस्य जाँचे गए' : `member${(members.length || 1) === 1 ? '' : 's'} checked`}</small>
+                  </div>
+                </div>
+              );
+            })()}
 
             {whatIfPreview && (
               <div className="whatif-banner no-print">

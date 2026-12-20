@@ -227,3 +227,14 @@ def test_tts_rate_and_endpoint_contract():
     res = client.post('/tts', json={'text': 'Hello', 'language': 'en', 'rate': 0.9})
     assert res.status_code == 200
     assert res.headers.get('content-type', '').startswith(('audio/mpeg', 'application/json'))
+
+def test_inline_correction_on_pending_confirmation():
+    s = new_session()
+    sid = s['session_id']
+    r1 = client.post(f'/session/{sid}/text', json={'text': 'I am 41 years old', 'language': 'en'}).json()
+    assert r1['type'] == 'confirmation_required'
+    assert r1['value'] == 41
+    r2 = client.post(f'/session/{sid}/text', json={'text': 'no, 24', 'language': 'en'}).json()
+    assert r2['type'] == 'confirmation_required'
+    assert r2['fact'] == 'age'
+    assert r2['value'] == 24
