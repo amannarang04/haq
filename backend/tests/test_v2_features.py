@@ -265,3 +265,20 @@ def test_household_member_questions_and_confirmations_use_relation():
     assert 'भाई' in m_hi['next_question']
     c_hi = client.post(f'/session/{sid}/text', json={'text': '22 साल', 'language': 'hi'}).json()
     assert 'भाई' in c_hi['spoken_text']
+
+def test_qr_export_and_import_restores_household_profiles():
+    s1 = new_session()
+    sid1 = s1['session_id']
+    client.post(f'/session/{sid1}/fact', json={'fact': 'age', 'value': 28})
+    client.post(f'/session/{sid1}/fact', json={'fact': 'is_unorganised_worker', 'value': True})
+    client.post(f'/session/{sid1}/member', json={'relation': 'sister', 'prefill': {'is_student': True}})
+    qr_text = client.get(f'/session/{sid1}/qr').json()['qr_text']
+
+    s2 = new_session()
+    sid2 = s2['session_id']
+    imported = client.post(f'/session/{sid2}/import-qr', json={'qr_text': qr_text, 'language': 'en'}).json()
+    assert imported['imported_members'] == 2
+    assert len(imported['results']) == 2
+    assert imported['results'][0]['confirmed_facts']['age'] == 28
+    assert imported['results'][1]['relation'] == 'sister'
+    assert imported['results'][1]['confirmed_facts']['is_student'] is True

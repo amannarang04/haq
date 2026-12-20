@@ -769,6 +769,34 @@ def session_what_if(session_id: str, request: WhatIfRequest):
     profile[request.fact] = request.value
     return {'hypothetical': {request.fact: request.value}, 'results': [evaluate_scheme(scheme, profile) for scheme in load_schemes()]}
 
+class ImportQRRequest(BaseModel):
+    qr_text: str
+    language: str = 'en'
+
+@app.post('/session/{session_id}/import-qr')
+def session_import_qr(session_id: str, request: ImportQRRequest):
+    session = _session_or_404(session_id)
+    try:
+        raw = base64.urlsafe_b64decode(request.qr_text.strip().encode()).decode('utf-8')
+        data = json.loads(raw)
+        incoming = data.get('members', [])
+        if not isinstance(incoming, list) or not incoming:
+            raise ValueError('No members found in QR payload')
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f'Invalid Haq QR code: {exc}') from exc
+
+    allowed_facts = {'age', 'state', 'category', 'occupation', 'is_student', 'is_unorganised_worker', 'has_bank_account'}
+    session.members.clear()
+    for idx, item in enumerate(incoming):
+        mid = f'm{idx + 1}'
+        rel = str(item.get('relation', 'self'))
+        facts = {k: v for k, v in (item.get('facts') or {}).items() if k in allowed_facts}
+        session.members[mid] = Member(mid, rel, confirmed=facts)
+    session.active_member_id = 'm1'
+    payload = _session_payload(session, session.members['m1'], request.language)
+    payload['imported_members'] = len(session.members)
+    return payload
+
 @app.get('/session/{session_id}/qr')
 def session_qr(session_id: str):
     session = _session_or_404(session_id)
