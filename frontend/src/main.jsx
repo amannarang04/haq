@@ -1191,6 +1191,39 @@ function App() {
               </div>
             </section>
 
+            {/* Persistent entry points for returning users */}
+            <section className="mode-options-section container" aria-labelledby="mode-options-title">
+              <div className="mode-options-heading" id="mode-options-title">
+                {lang === 'hi' ? 'अन्य विकल्प' : 'MORE OPTIONS'}
+              </div>
+              <div className="mode-options-grid">
+                <button
+                  className="mode-option-card"
+                  onClick={() => {
+                    const id = cscOperatorId.trim() || 'CSC-KA-01';
+                    saveAuthMode({ mode: 'csc', label: `CSC · ${id}` });
+                    setView('proof');
+                    setToast(lang === 'hi' ? `CSC सहायक मोड चालू: ${id}` : `CSC Helper Mode active: ${id}`);
+                  }}
+                >
+                  <div className="mode-option-icon">🧑‍💼</div>
+                  <div className="mode-option-copy">
+                    <strong>{lang === 'hi' ? 'CSC सहायक मोड' : 'CSC Helper Mode'}</strong>
+                    <span>{lang === 'hi' ? 'ऑपरेटर वर्कस्पेस' : 'Operator workspace'}</span>
+                  </div>
+                </button>
+                <button className="mode-option-card" onClick={() => setShowDigiLockerModal(true)}>
+                  <div className="mode-option-icon digi">🏛️</div>
+                  <div className="mode-option-copy">
+                    <strong>
+                      DigiLocker <span className="badge badge-demo mode-soon">{lang === 'hi' ? 'जल्द' : 'SOON'}</span>
+                    </strong>
+                    <span>{lang === 'hi' ? 'सत्यापित प्रमाण पत्र' : 'Verified certificates'}</span>
+                  </div>
+                </button>
+              </div>
+            </section>
+
             <div className="container" ref={assistantSectionRef}>
               {/* 3-Step Visual How It Works Strip */}
               <div className="how-strip">
