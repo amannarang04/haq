@@ -1898,3 +1898,46 @@ a { color: var(--teal); }
 @media (max-width: 640px) {
   .shortlist-strip { align-items: flex-start; flex-direction: column; }
 }
+/* ───── Searchable results ───── */
+.results-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 210px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--muted);
+}
+.results-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.results-search button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 3px;
+}
+.empty-results {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-results strong { color: var(--ink); font-size: 16px; }
+@media (max-width: 640px) {
+  .results-search { width: 100%; }
+}
