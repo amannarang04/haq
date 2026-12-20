@@ -5,6 +5,7 @@
   "source_url": "https://www.labour.gov.in/offerings/schemes-and-services/details/pm-sym-QTOzATMtQWa",
   "last_verified": "2026-12-20",
   "review_by": "2027-03-20",
+  "reviewer": "Team Haq",
   "conditions": [
     {"id":"entry_age","fact":"age","op":"between","value":[18,40],"mandatory":true,"near_miss_margin":2,"explain_key":"entry_age"},
     {"id":"monthly_income","fact":"monthly_income","op":"lte","value":15000,"mandatory":true,"near_miss_margin":5000,"explain_key":"monthly_income"},
