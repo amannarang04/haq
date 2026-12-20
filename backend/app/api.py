@@ -1,11 +1,12 @@
 import json
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .engine import evaluate_scheme
 from .session import store, Member
 from .extractor import extract_facts
+from .speech import speech_status, transcribe_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title='Haq local-first API', version='0.1.0')
@@ -20,6 +21,22 @@ def load_schemes():
 @app.get('/health')
 def health():
     return {'status': 'ok', 'mode': 'local-first'}
+
+@app.get('/speech/status')
+def speech_health():
+    return speech_status()
+
+@app.post('/speech/transcribe')
+async def speech_transcribe(request: Request):
+    return transcribe_bytes(await request.body(), request.headers.get('x-language'))
+
+class TTSRequest(BaseModel):
+    text: str
+    language: str = 'en'
+
+@app.post('/tts')
+def tts(request: TTSRequest):
+    return {'ok': False, 'mode': 'browser_speech_fallback', 'text': request.text, 'language': request.language, 'message': 'Use local Piper when installed; browser speech is the labelled fallback.'}
 
 @app.get('/schemes')
 def schemes():
